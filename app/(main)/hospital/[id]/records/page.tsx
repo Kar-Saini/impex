@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -165,6 +165,20 @@ const getMonthLabel = (month: string) =>
   });
 
 export default function HospitalRecordsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-background p-8 text-foreground">
+          Loading patient records...
+        </main>
+      }
+    >
+      <HospitalRecordsContent />
+    </Suspense>
+  );
+}
+
+function HospitalRecordsContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
 
@@ -706,7 +720,10 @@ export default function HospitalRecordsPage() {
                       required
                       value={form.registrationNumber}
                       onChange={(e) =>
-                        setForm({ ...form, registrationNumber: e.target.value })
+                        setForm({
+                          ...form,
+                          registrationNumber: e.target.value,
+                        })
                       }
                       placeholder="REG-2026-001"
                       className={inputClass}
@@ -777,7 +794,10 @@ export default function HospitalRecordsPage() {
                       step="0.01"
                       value={form.referralPercentage}
                       onChange={(e) =>
-                        setForm({ ...form, referralPercentage: e.target.value })
+                        setForm({
+                          ...form,
+                          referralPercentage: e.target.value,
+                        })
                       }
                       placeholder="10"
                       className={inputClass}

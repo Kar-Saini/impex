@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -65,6 +66,20 @@ const hospitals: Record<string, Hospital> = {
 };
 
 export default function HospitalPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-background p-8 text-foreground">
+          Loading hospital...
+        </main>
+      }
+    >
+      <HospitalPageContent />
+    </Suspense>
+  );
+}
+
+function HospitalPageContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
 
@@ -97,7 +112,6 @@ export default function HospitalPage() {
   return (
     <main className="min-h-screen bg-background px-4 pb-12 pt-8 text-foreground sm:px-6 lg:px-10">
       <div className="mx-auto max-w-7xl">
-        {/* Back navigation */}
         <button
           onClick={() => router.push("/dashboard")}
           className="mb-7 flex items-center gap-2 text-sm font-medium text-muted transition hover:text-foreground"
@@ -106,7 +120,6 @@ export default function HospitalPage() {
           All hospitals
         </button>
 
-        {/* Hospital heading */}
         <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
           <div>
             <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#39875C]">
@@ -137,7 +150,6 @@ export default function HospitalPage() {
           </span>
         </section>
 
-        {/* Overview statistics */}
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-border bg-surface p-5">
             <div className="flex items-center justify-between">
@@ -177,7 +189,6 @@ export default function HospitalPage() {
           </div>
         </section>
 
-        {/* Hospital sections */}
         <section className="mt-10">
           <div className="mb-5">
             <h2 className="text-lg font-semibold">Hospital management</h2>
@@ -188,7 +199,6 @@ export default function HospitalPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            {/* Records */}
             <button
               onClick={() => router.push(`/hospital/${hospital.id}/records`)}
               className="group rounded-2xl border border-border bg-surface p-6 text-left transition duration-200 hover:-translate-y-1 hover:border-[#39875C]/40 hover:shadow-xl hover:shadow-[#1C3026]/[0.06]"
@@ -218,7 +228,6 @@ export default function HospitalPage() {
               </div>
             </button>
 
-            {/* Settings */}
             <button
               onClick={() => router.push(`/hospital/${hospital.id}/settings`)}
               className="group rounded-2xl border border-border bg-surface p-6 text-left transition duration-200 hover:-translate-y-1 hover:border-[#39875C]/40 hover:shadow-xl hover:shadow-[#1C3026]/[0.06]"
