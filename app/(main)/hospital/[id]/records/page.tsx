@@ -4,17 +4,14 @@ import { useParams, useRouter } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   CalendarDays,
-  CheckCircle2,
   ChevronDown,
-  ChevronUp,
   Download,
   FileText,
   MapPin,
   Plus,
   Receipt,
-  Upload,
-  UserRound,
   X,
 } from "lucide-react";
 
@@ -37,26 +34,11 @@ type PatientRecord = {
 };
 
 const hospitalData: Record<string, { name: string; location: string }> = {
-  "1": {
-    name: "Apollo Hospital",
-    location: "Pune, Maharashtra",
-  },
-  "2": {
-    name: "City Care Medical",
-    location: "Mumbai, Maharashtra",
-  },
-  "3": {
-    name: "Sunrise Multispeciality",
-    location: "Bangalore, Karnataka",
-  },
-  "4": {
-    name: "Green Valley Hospital",
-    location: "Hyderabad, Telangana",
-  },
-  "5": {
-    name: "Lifeline Healthcare",
-    location: "Delhi, India",
-  },
+  "1": { name: "Apollo Hospital", location: "Pune, Maharashtra" },
+  "2": { name: "City Care Medical", location: "Mumbai, Maharashtra" },
+  "3": { name: "Sunrise Multispeciality", location: "Bangalore, Karnataka" },
+  "4": { name: "Green Valley Hospital", location: "Hyderabad, Telangana" },
+  "5": { name: "Lifeline Healthcare", location: "Delhi, India" },
 };
 
 const initialRecords: PatientRecord[] = [
@@ -186,7 +168,6 @@ function HospitalRecordsContent() {
 
   const [records, setRecords] = useState(initialRecords);
   const [selectedMonth, setSelectedMonth] = useState("all");
-  const [expandedRecord, setExpandedRecord] = useState<number | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
   const [form, setForm] = useState({
@@ -287,7 +268,6 @@ function HospitalRecordsContent() {
   return (
     <main className="min-h-screen bg-background px-4 pb-12 pt-8 text-foreground sm:px-6 lg:px-10">
       <div className="mx-auto max-w-7xl">
-        {/* Navigation */}
         <button
           onClick={() => router.push(`/hospital/${params.id}`)}
           className="mb-7 flex items-center gap-2 text-sm font-medium text-muted transition hover:text-foreground"
@@ -296,7 +276,6 @@ function HospitalRecordsContent() {
           {hospital.name}
         </button>
 
-        {/* Heading */}
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#39875C]">
@@ -323,7 +302,6 @@ function HospitalRecordsContent() {
           </button>
         </div>
 
-        {/* Summary */}
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-border bg-surface p-5">
             <p className="text-sm text-muted">Total records</p>
@@ -350,7 +328,6 @@ function HospitalRecordsContent() {
           </div>
         </section>
 
-        {/* Filters and export */}
         <section className="mt-10">
           <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
@@ -394,226 +371,69 @@ function HospitalRecordsContent() {
             </div>
           </div>
 
-          {/* Records list */}
           <div className="space-y-3">
             {filteredRecords.length > 0 ? (
-              filteredRecords.map((record) => {
-                const isExpanded = expandedRecord === record.id;
+              filteredRecords.map((record) => (
+                <button
+                  key={record.id}
+                  type="button"
+                  onClick={() =>
+                    router.push(`/hospital/${params.id}/records/${record.id}`)
+                  }
+                  className="group flex w-full flex-col gap-4 rounded-2xl border border-border bg-surface p-5 text-left transition hover:border-[#39875C]/40 hover:bg-background/40 hover:shadow-lg hover:shadow-[#1C3026]/[0.04] sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#39875C]/10 text-[#39875C]">
+                      <Receipt size={19} />
+                    </div>
 
-                return (
-                  <div
-                    key={record.id}
-                    className="overflow-hidden rounded-2xl border border-border bg-surface transition"
-                  >
-                    <button
-                      onClick={() =>
-                        setExpandedRecord(isExpanded ? null : record.id)
-                      }
-                      className="flex w-full flex-col gap-4 p-5 text-left transition hover:bg-background/40 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex min-w-0 items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#39875C]/10 text-[#39875C]">
-                          <Receipt size={19} />
-                        </div>
-
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold">
-                            {record.registrationNumber}
-                          </p>
-                          <p className="mt-1 text-xs text-muted">
-                            {record.patientNumber} · {record.invoiceNumber}
-                          </p>
-                          <p className="mt-1 text-xs text-muted">
-                            {formatDate(record.date)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-3 sm:justify-end">
-                        <span className="text-sm font-semibold tabular-nums">
-                          {formatCurrency(record.invoiceAmount)}
-                        </span>
-
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                            record.invoiceUploaded
-                              ? "bg-[#39875C]/10 text-[#39875C]"
-                              : "bg-amber-500/10 text-amber-600"
-                          }`}
-                        >
-                          {record.invoiceUploaded
-                            ? "Invoice uploaded"
-                            : "Invoice missing"}
-                        </span>
-
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                            record.paymentSettled
-                              ? "bg-[#39875C]/10 text-[#39875C]"
-                              : "bg-amber-500/10 text-amber-600"
-                          }`}
-                        >
-                          {record.paymentSettled ? "Settled" : "Pending"}
-                        </span>
-
-                        {isExpanded ? (
-                          <ChevronUp size={18} className="text-muted" />
-                        ) : (
-                          <ChevronDown size={18} className="text-muted" />
-                        )}
-                      </div>
-                    </button>
-
-                    {/* Expanded details */}
-                    {isExpanded && (
-                      <div className="border-t border-border bg-background/40 p-5">
-                        <div className="grid gap-6 md:grid-cols-2">
-                          {/* Patient details */}
-                          <div>
-                            <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-                              <UserRound size={16} className="text-[#39875C]" />
-                              Patient details
-                            </h3>
-
-                            <div className="space-y-3">
-                              <Detail
-                                label="Patient number"
-                                value={record.patientNumber}
-                              />
-                              <Detail label="Gender" value={record.gender} />
-                              <Detail
-                                label="Nationality"
-                                value={record.nationality}
-                              />
-                              <Detail
-                                label="Passport number"
-                                value={record.passportNumber || "Not provided"}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Registration details */}
-                          <div>
-                            <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-                              <FileText size={16} className="text-[#39875C]" />
-                              Registration details
-                            </h3>
-
-                            <div className="space-y-3">
-                              <Detail
-                                label="Registration number"
-                                value={record.registrationNumber}
-                              />
-                              <Detail
-                                label="Registration date"
-                                value={formatDate(record.date)}
-                              />
-                              <Detail
-                                label="Created by"
-                                value={record.createdBy}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Description */}
-                          <div className="md:col-span-2">
-                            <h3 className="mb-3 text-sm font-semibold">
-                              Description
-                            </h3>
-                            <div className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">
-                              {record.description || "No description provided."}
-                            </div>
-                          </div>
-
-                          {/* Invoice details */}
-                          <div>
-                            <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-                              <Receipt size={16} className="text-[#39875C]" />
-                              Invoice details
-                            </h3>
-
-                            <div className="space-y-3">
-                              <Detail
-                                label="Invoice number"
-                                value={record.invoiceNumber}
-                              />
-                              <Detail
-                                label="Invoice amount"
-                                value={formatCurrency(record.invoiceAmount)}
-                              />
-                              <Detail
-                                label="Referral percentage"
-                                value={`${record.referralPercentage}%`}
-                              />
-
-                              <div className="flex items-center justify-between gap-3 text-sm">
-                                <span className="text-muted">
-                                  Invoice document
-                                </span>
-                                <span
-                                  className={`flex items-center gap-1.5 font-medium ${
-                                    record.invoiceUploaded
-                                      ? "text-[#39875C]"
-                                      : "text-amber-600"
-                                  }`}
-                                >
-                                  {record.invoiceUploaded ? (
-                                    <CheckCircle2 size={15} />
-                                  ) : (
-                                    <Upload size={15} />
-                                  )}
-                                  {record.invoiceUploaded
-                                    ? "Uploaded"
-                                    : "Not uploaded"}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Payment details */}
-                          <div>
-                            <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-                              <CheckCircle2
-                                size={16}
-                                className="text-[#39875C]"
-                              />
-                              Payment details
-                            </h3>
-
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between gap-3 text-sm">
-                                <span className="text-muted">
-                                  Payment status
-                                </span>
-                                <span
-                                  className={`font-semibold ${
-                                    record.paymentSettled
-                                      ? "text-[#39875C]"
-                                      : "text-amber-600"
-                                  }`}
-                                >
-                                  {record.paymentSettled
-                                    ? "Settled"
-                                    : "Pending"}
-                                </span>
-                              </div>
-
-                              <Detail
-                                label="Payment date"
-                                value={
-                                  record.paymentDate
-                                    ? formatDate(record.paymentDate)
-                                    : "Not settled"
-                                }
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">
+                        {record.registrationNumber}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        {record.patientNumber} · {record.invoiceNumber}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        {formatDate(record.date)}
+                      </p>
+                    </div>
                   </div>
-                );
-              })
+
+                  <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+                    <span className="text-sm font-semibold tabular-nums">
+                      {formatCurrency(record.invoiceAmount)}
+                    </span>
+
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                        record.invoiceUploaded
+                          ? "bg-[#39875C]/10 text-[#39875C]"
+                          : "bg-amber-500/10 text-amber-600"
+                      }`}
+                    >
+                      {record.invoiceUploaded
+                        ? "Invoice uploaded"
+                        : "Invoice missing"}
+                    </span>
+
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                        record.paymentSettled
+                          ? "bg-[#39875C]/10 text-[#39875C]"
+                          : "bg-amber-500/10 text-amber-600"
+                      }`}
+                    >
+                      {record.paymentSettled ? "Settled" : "Pending"}
+                    </span>
+
+                    <ArrowRight
+                      size={18}
+                      className="shrink-0 text-muted transition-transform group-hover:translate-x-1 group-hover:text-[#39875C]"
+                    />
+                  </div>
+                </button>
+              ))
             ) : (
               <div className="rounded-2xl border border-dashed border-border bg-surface px-5 py-16 text-center">
                 <FileText size={28} className="mx-auto text-muted" />
@@ -627,7 +447,6 @@ function HospitalRecordsContent() {
         </section>
       </div>
 
-      {/* Add record modal */}
       {showAddModal && (
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
@@ -845,15 +664,6 @@ function HospitalRecordsContent() {
         </div>
       )}
     </main>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="text-muted">{label}</span>
-      <span className="text-right font-medium">{value || "—"}</span>
-    </div>
   );
 }
 
