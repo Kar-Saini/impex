@@ -1,0 +1,97 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      UserRole @default(HOSPITAL_ADMIN)
+
+  hospitalId String?
+  hospital   Hospital? @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+
+  createdRecords PatientRecord[] @relation("RecordCreatedBy")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([hospitalId])
+}
+
+model Hospital {
+  id        String   @id @default(cuid())
+  title     String
+  address   String?
+
+  admins    User[]
+  patients  Patient[]
+  records   PatientRecord[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Patient {
+  id             String  @id @default(cuid())
+  patientNumber  String
+  gender         Gender?
+  nationality    String?
+  passportNumber String?
+
+  hospitalId String
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+
+  records PatientRecord[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([hospitalId, patientNumber])
+  @@index([hospitalId])
+}
+
+model PatientRecord {
+  id                 String   @id @default(cuid())
+  registrationNumber String
+  invoiceNumber      String
+
+  invoiceAmount      Decimal? @db.Decimal(12, 2)
+  referralPercentage Decimal? @db.Decimal(5, 2)
+  date               DateTime @default(now())
+
+  patientId String
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  hospitalId String
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+
+  createdById String
+  createdBy   User @relation("RecordCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([hospitalId, registrationNumber])
+  @@unique([hospitalId, invoiceNumber])
+  @@index([hospitalId, date])
+  @@index([patientId])
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  HOSPITAL_ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}

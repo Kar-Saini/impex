@@ -39,6 +39,14 @@ export default function LoginPage() {
 
         <section className="flex min-h-[520px] items-center justify-center px-7 py-10 sm:px-14 lg:px-14 xl:px-20">
           <div className="w-full max-w-[400px]">
+            <Link
+              href="/"
+              className="mb-9 inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-medium text-foreground transition hover:border-[#39875C]/50 hover:bg-[#39875C]/5"
+            >
+              <ArrowRight className="rotate-180" size={14} />
+              Back to home
+            </Link>
+
             <div className="mb-9 flex items-center gap-3 lg:hidden">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#26734D] text-white">
                 <HeartPulse size={24} />
