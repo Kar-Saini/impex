@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -222,6 +222,19 @@ export default function RecordsPage() {
     dateFrom !== "" ||
     dateTo !== "";
 
+  const [date, setDate] = useState<null | string>(null);
+  useEffect(() => {
+    const getDate = () => {
+      const currDdate = new Date().toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+      setDate(currDdate);
+    };
+    getDate();
+  }, []);
+
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-[1280px] px-5 py-8 sm:px-7 lg:px-8">
@@ -248,11 +261,7 @@ export default function RecordsPage() {
           <div className="flex items-center gap-2">
             <span className="hidden items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted sm:flex">
               <CalendarDays size={14} />
-              {new Date().toLocaleDateString("en-IN", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
+              {date}
             </span>
           </div>
         </div>
