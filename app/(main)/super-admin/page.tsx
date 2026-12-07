@@ -180,7 +180,7 @@ export default function SuperAdminPage() {
           <div className="flex items-center gap-3">
             <div className="hidden items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted sm:flex">
               <CalendarDays size={15} />
-              {date}
+              {date ? "" : date}
             </div>
 
             <Link
