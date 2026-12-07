@@ -43,12 +43,22 @@ export default function Home() {
               healthcare operations. Everything connected, everything organized.
             </p>
 
-            <div className="mt-7">
+            <div className="mt-7 flex gap-4">
               <Link
                 href="/login"
                 className="group inline-flex items-center gap-3 rounded-xl bg-[#176B55] px-5 py-3 text-sm font-semibold text-white shadow-md shadow-[#176B55]/10 transition duration-200 hover:-translate-y-0.5 hover:bg-[#125541] hover:shadow-lg hover:shadow-[#176B55]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#49A887] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8FAF7] dark:bg-[#287C61] dark:hover:bg-[#349273] dark:focus-visible:ring-offset-[#0B1713]"
               >
                 Get started
+                <ArrowRight
+                  size={16}
+                  className="transition-transform duration-200 group-hover:translate-x-1"
+                />
+              </Link>
+              <Link
+                href="/super-admin"
+                className="group inline-flex items-center gap-3 rounded-xl bg-[#176B55] px-5 py-3 text-sm font-semibold text-white shadow-md shadow-[#176B55]/10 transition duration-200 hover:-translate-y-0.5 hover:bg-[#125541] hover:shadow-lg hover:shadow-[#176B55]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#49A887] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8FAF7] dark:bg-[#287C61] dark:hover:bg-[#349273] dark:focus-visible:ring-offset-[#0B1713]"
+              >
+                Super Admin
                 <ArrowRight
                   size={16}
                   className="transition-transform duration-200 group-hover:translate-x-1"
