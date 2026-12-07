@@ -178,7 +178,6 @@ function PatientRecordDetailContent() {
   }>();
 
   const router = useRouter();
-
   const hospital = hospitalData[params.id];
 
   const record = mockRecords.find(

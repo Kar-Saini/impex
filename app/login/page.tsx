@@ -2,92 +2,109 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Eye, EyeOff, HeartPulse } from "lucide-react";
+import { Activity, ArrowRight, Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <main className="flex min-h-screen w-full items-center justify-center bg-background px-5 py-6 text-foreground">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border bg-surface shadow-lg shadow-[#1C3026]/[0.06] lg:grid-cols-[0.9fr_1.1fr]">
-        <section className="relative hidden min-h-[520px] flex-col justify-between overflow-hidden bg-[#173D2B] p-11 text-white lg:flex xl:p-14">
-          <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full border border-white/10" />
-          <div className="absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-[#39875C]/20 blur-3xl" />
+    <main className="flex min-h-screen items-center justify-center bg-[#F8FAF7] px-4 py-8 text-[#172A22] dark:bg-[#0B1713] dark:text-[#EDF5EF]">
+      <div className="grid w-full max-w-[820px] overflow-hidden rounded-2xl border border-[#DCE7DE] bg-white shadow-xl shadow-[#102F2A]/[0.04] dark:border-[#294237] dark:bg-[#14231D] lg:grid-cols-[0.85fr_1.15fr]">
+        {/* Branding */}
+        <section className="relative hidden min-h-[480px] flex-col justify-between overflow-hidden bg-[#102F2A] p-8 text-white lg:flex">
+          <div className="absolute -bottom-24 -left-20 h-64 w-64 rounded-full bg-[#49A887]/15 blur-3xl" />
 
-          <div className="relative z-10 flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10">
-              <HeartPulse size={26} />
+          <div className="relative flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">
+              <Activity size={18} />
             </div>
-            <span className="text-2xl font-bold tracking-tight">IMPEX</span>
+            <span className="text-xl font-bold tracking-[-0.06em]">
+              IMPEX<span className="text-[#49A887]">.</span>
+            </span>
           </div>
 
-          <div className="relative z-10">
-            <h1 className="text-5xl font-semibold leading-[1.12] tracking-tight xl:text-6xl">
-              Healthcare
+          <div className="relative">
+            <p className="mb-4 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9CCBB2]">
+              Healthcare management
+            </p>
+            <h1 className="text-[34px] font-semibold leading-[1.15] tracking-[-0.045em]">
+              Healthcare,
               <br />
-              management,
-              <br />
-              <span className="text-[#80D6A0]">simplified.</span>
+              <span className="text-[#78C5A3]">in sync.</span>
             </h1>
-            <div className="mt-7 h-1 w-14 rounded-full bg-[#80D6A0]" />
+            <p className="mt-4 max-w-[230px] text-xs leading-6 text-white/55">
+              A unified workspace for modern healthcare organisations.
+            </p>
           </div>
 
-          <p className="relative z-10 text-sm text-white/50">
+          <p className="relative text-[10px] text-white/35">
             Healthcare management platform
           </p>
         </section>
 
-        <section className="flex min-h-[520px] items-center justify-center px-7 py-10 sm:px-14 lg:px-14 xl:px-20">
-          <div className="w-full max-w-[400px]">
+        {/* Login */}
+        <section className="flex min-h-[430px] items-center justify-center px-6 py-8 sm:px-10 lg:px-12">
+          <div className="w-full max-w-[330px]">
             <Link
               href="/"
-              className="mb-9 inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-medium text-foreground transition hover:border-[#39875C]/50 hover:bg-[#39875C]/5"
+              className="mb-8 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#819087] transition hover:text-[#176B55] dark:text-[#A2B3AA] dark:hover:text-[#78C5A3]"
             >
-              <ArrowRight className="rotate-180" size={14} />
+              <ArrowRight size={13} className="rotate-180" />
               Back to home
             </Link>
 
-            <div className="mb-9 flex items-center gap-3 lg:hidden">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#26734D] text-white">
-                <HeartPulse size={24} />
+            {/* Mobile brand */}
+            <div className="mb-7 flex items-center gap-2.5 lg:hidden">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#102F2A] text-white dark:bg-[#287C61]">
+                <Activity size={17} />
               </div>
-              <span className="text-2xl font-bold tracking-tight">IMPEX</span>
+              <span className="text-xl font-bold tracking-[-0.06em]">
+                IMPEX<span className="text-[#49A887]">.</span>
+              </span>
             </div>
 
-            <div className="mb-9">
-              <h2 className="text-4xl font-semibold tracking-tight">Sign in</h2>
-              <p className="mt-3 text-base text-muted">
+            <div className="mb-7">
+              <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.17em] text-[#176B55] dark:text-[#78C5A3]">
+                Welcome back
+              </p>
+              <h2 className="text-[28px] font-semibold tracking-[-0.045em]">
+                Sign in
+              </h2>
+              <p className="mt-1.5 text-xs text-[#819087] dark:text-[#A2B3AA]">
                 Access your workspace.
               </p>
             </div>
 
-            <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
+            <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
               <div>
                 <label
                   htmlFor="email"
-                  className="mb-2.5 block text-sm font-medium"
+                  className="mb-1.5 block text-[11px] font-semibold"
                 >
-                  Email
+                  Email address
                 </label>
                 <input
                   id="email"
                   name="email"
                   type="email"
-                  placeholder="Enter your email"
+                  placeholder="you@organisation.com"
                   autoComplete="email"
                   required
-                  className="w-full rounded-xl border border-border bg-background px-4 py-4 text-base outline-none transition placeholder:text-muted/60 focus:border-[#39875C] focus:ring-4 focus:ring-[#39875C]/10"
+                  className="w-full rounded-lg border border-[#DCE7DE] bg-[#F8FAF7] px-3.5 py-2.5 text-xs outline-none transition placeholder:text-[#A2ADA5] focus:border-[#49A887] focus:ring-2 focus:ring-[#49A887]/10 dark:border-[#294237] dark:bg-[#0B1713] dark:text-[#EDF5EF] dark:placeholder:text-[#71877A]"
                 />
               </div>
 
               <div>
-                <div className="mb-2.5 flex items-center justify-between">
-                  <label htmlFor="password" className="text-sm font-medium">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label
+                    htmlFor="password"
+                    className="text-[11px] font-semibold"
+                  >
                     Password
                   </label>
                   <Link
                     href="/forgot-password"
-                    className="text-sm font-semibold text-[#39875C] hover:text-[#26734D]"
+                    className="text-[10px] font-semibold text-[#176B55] hover:text-[#49A887] dark:text-[#78C5A3]"
                   >
                     Forgot password?
                   </Link>
@@ -101,29 +118,36 @@ export default function LoginPage() {
                     placeholder="Enter your password"
                     autoComplete="current-password"
                     required
-                    className="w-full rounded-xl border border-border bg-background px-4 py-4 pr-12 text-base outline-none transition placeholder:text-muted/60 focus:border-[#39875C] focus:ring-4 focus:ring-[#39875C]/10"
+                    className="w-full rounded-lg border border-[#DCE7DE] bg-[#F8FAF7] px-3.5 py-2.5 pr-10 text-xs outline-none transition placeholder:text-[#A2ADA5] focus:border-[#49A887] focus:ring-2 focus:ring-[#49A887]/10 dark:border-[#294237] dark:bg-[#0B1713] dark:text-[#EDF5EF] dark:placeholder:text-[#71877A]"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={() => setShowPassword((current) => !current)}
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-muted transition hover:text-foreground"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#819087] hover:text-[#176B55] dark:text-[#A2B3AA] dark:hover:text-[#78C5A3]"
                   >
-                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#26734D] py-4 text-base font-semibold text-white transition hover:bg-[#1D603F]"
+                className="group mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[#176B55] py-2.5 text-xs font-semibold text-white transition hover:bg-[#125541] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#49A887] focus-visible:ring-offset-2 dark:bg-[#287C61] dark:hover:bg-[#349273] dark:focus-visible:ring-offset-[#14231D]"
               >
                 Sign in
-                <ArrowRight size={19} />
+                <ArrowRight
+                  size={14}
+                  className="transition-transform group-hover:translate-x-0.5"
+                />
               </button>
             </form>
+
+            <p className="mt-7 border-t border-[#E8EEE9] pt-4 text-center text-[10px] text-[#819087] dark:border-[#294237] dark:text-[#91A69A]">
+              Secure access for authorised personnel.
+            </p>
           </div>
         </section>
       </div>
