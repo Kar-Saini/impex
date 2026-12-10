@@ -1,4 +1,3 @@
-"use client";
 import Link from "next/link";
 import {
   Activity,
@@ -6,108 +5,52 @@ import {
   Building2,
   CalendarDays,
   ClipboardList,
-  Clock3,
   FileText,
   Hospital,
   Plus,
   ShieldCheck,
   Users,
-  UserRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
 
-const stats = [
-  {
-    label: "Total hospitals",
-    value: "24",
-    icon: Building2,
-  },
-  {
-    label: "Total patients",
-    value: "12,840",
-    icon: Users,
-  },
-  {
-    label: "Hospital admins",
-    value: "48",
-    icon: ShieldCheck,
-  },
-  {
-    label: "Total records",
-    value: "36,291",
-    icon: ClipboardList,
-  },
-];
+import { getSuperAdminDashboardData } from "@/app/actions/super-admin/dashboard/getDashboardData";
 
-const records = [
-  {
-    id: "REC-2026-0842",
-    patient: "Rahul Sharma",
-    hospital: "Apollo Hospital",
-    type: "Consultation",
-    date: "07 Dec 2026",
-    status: "Completed",
-  },
-  {
-    id: "REC-2026-0841",
-    patient: "Priya Mehta",
-    hospital: "City Care Medical",
-    type: "Lab report",
-    date: "07 Dec 2026",
-    status: "Pending",
-  },
-  {
-    id: "REC-2026-0840",
-    patient: "Amit Verma",
-    hospital: "Sunrise Multispeciality",
-    type: "Prescription",
-    date: "06 Dec 2026",
-    status: "Completed",
-  },
-  {
-    id: "REC-2026-0839",
-    patient: "Neha Kapoor",
-    hospital: "Apollo Hospital",
-    type: "Discharge",
-    date: "06 Dec 2026",
-    status: "Completed",
-  },
-];
+function formatNumber(value: number) {
+  return value.toLocaleString("en-IN");
+}
 
-const hospitals = [
-  {
-    name: "Apollo Hospital",
-    location: "Pune, Maharashtra",
-    admins: 4,
-    patients: "2,840",
-    status: "Active",
-    initials: "AH",
-  },
-  {
-    name: "City Care Medical",
-    location: "Mumbai, Maharashtra",
-    admins: 3,
-    patients: "1,920",
-    status: "Active",
-    initials: "CC",
-  },
-  {
-    name: "Sunrise Multispeciality",
-    location: "Bangalore, Karnataka",
-    admins: 5,
-    patients: "3,120",
-    status: "Active",
-    initials: "SM",
-  },
-  {
-    name: "Green Valley Hospital",
-    location: "Hyderabad, Telangana",
-    admins: 2,
-    patients: "1,450",
-    status: "Inactive",
-    initials: "GV",
-  },
-];
+function formatDate(date: Date | string) {
+  return new Date(date).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatStatus(status: string) {
+  return status
+    .toLowerCase()
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const normalizedStatus = status.toUpperCase();
+
+  const styles =
+    normalizedStatus.includes("COMPLETED") || normalizedStatus === "ACTIVE"
+      ? "bg-success-soft text-success"
+      : normalizedStatus.includes("PENDING")
+        ? "bg-warning-soft text-warning"
+        : "bg-background text-muted";
+
+  return (
+    <span
+      className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium ${styles}`}
+    >
+      {formatStatus(status)}
+    </span>
+  );
+}
 
 const managementLinks = [
   {
@@ -142,19 +85,38 @@ const managementLinks = [
   },
 ];
 
-export default function SuperAdminPage() {
-  const [date, setDate] = useState<null | string>(null);
-  useEffect(() => {
-    const getDate = () => {
-      const currDdate = new Date().toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-      setDate(currDdate);
-    };
-    getDate();
-  }, []);
+export default async function SuperAdminPage() {
+  const { stats, recentRecords, hospitals } =
+    await getSuperAdminDashboardData();
+
+  const statCards = [
+    {
+      label: "Total hospitals",
+      value: stats.totalHospitals,
+      icon: Building2,
+    },
+    {
+      label: "Total patients",
+      value: stats.totalPatients,
+      icon: Users,
+    },
+    {
+      label: "Hospital admins",
+      value: stats.totalAdmins,
+      icon: ShieldCheck,
+    },
+    {
+      label: "Total records",
+      value: stats.totalRecords,
+      icon: ClipboardList,
+    },
+  ];
+
+  const currentDate = new Date().toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -162,49 +124,35 @@ export default function SuperAdminPage() {
         {/* Header */}
         <div className="mb-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
-              <span>IMPEX</span>
-              <span>/</span>
-              <span className="underline">SUPER ADMIN</span>
-            </div>
-
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Dashboard
             </h1>
 
             <p className="mt-2 text-sm text-muted">
-              Monitor and manage healthcare network.
+              Monitor and manage your healthcare network.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="hidden items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted sm:flex">
               <CalendarDays size={15} />
-              {date ? "" : date}
+              {currentDate}
             </div>
-
-            <Link
-              href="/super-admin/hospitals"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#176B55] px-4 text-sm font-medium text-white transition hover:bg-[#125642]"
-            >
-              <Plus size={16} />
-              Add hospital
-            </Link>
           </div>
         </div>
 
         {/* Welcome banner */}
-        <section className="relative mb-7 overflow-hidden rounded-2xl bg-[#102F2A] px-6 py-6 text-white sm:px-8">
+        <section className="relative mb-7 overflow-hidden rounded-2xl bg-primary px-6 py-6 text-primary-foreground sm:px-8">
           <div className="absolute -right-16 -top-32 h-72 w-72 rounded-full border border-white/10" />
           <div className="absolute -right-5 -top-20 h-52 w-52 rounded-full border border-white/10" />
-          <div className="absolute -bottom-28 right-1/3 h-56 w-56 rounded-full bg-[#176B55]/30 blur-3xl" />
+          <div className="absolute -bottom-28 right-1/3 h-56 w-56 rounded-full bg-accent/20 blur-3xl" />
 
           <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div>
-              <div className="mb-3 flex items-center gap-2 text-xs font-medium text-white/65">
+              <div className="mb-3 flex items-center gap-2 text-xs font-medium text-primary-foreground/70">
                 <Activity size={14} />
                 Platform status
-                <span className="h-1.5 w-1.5 rounded-full bg-[#49A887]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                 Operational
               </div>
 
@@ -212,7 +160,7 @@ export default function SuperAdminPage() {
                 Your healthcare network at a glance.
               </h2>
 
-              <p className="mt-2 max-w-xl text-sm leading-6 text-white/65">
+              <p className="mt-2 max-w-xl text-sm leading-6 text-primary-foreground/70">
                 Manage hospitals, administrators and platform-wide operations
                 from one central workspace.
               </p>
@@ -238,7 +186,7 @@ export default function SuperAdminPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {stats.map((stat) => {
+            {statCards.map((stat) => {
               const Icon = stat.icon;
 
               return (
@@ -246,12 +194,12 @@ export default function SuperAdminPage() {
                   key={stat.label}
                   className="rounded-xl border border-border bg-surface p-5 transition hover:shadow-sm"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F1EB] text-[#176B55] dark:bg-[#1C382D] dark:text-[#49A887]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-primary">
                     <Icon size={19} />
                   </div>
 
                   <p className="mt-5 text-2xl font-semibold tracking-tight tabular-nums">
-                    {stat.value}
+                    {formatNumber(stat.value)}
                   </p>
 
                   <p className="mt-1 text-xs text-muted">{stat.label}</p>
@@ -261,95 +209,67 @@ export default function SuperAdminPage() {
           </div>
         </section>
 
-        {/* Records and hospitals */}
-        <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">
+        {/* Recent records and hospitals */}
+
+        <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
           {/* Recent records */}
-          <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+          <section className="min-w-0 rounded-xl border border-border bg-surface">
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <div>
                 <h2 className="text-sm font-semibold">Recent records</h2>
                 <p className="mt-1 text-xs text-muted">
-                  Latest records across the platform
+                  Latest activity across your healthcare network
                 </p>
               </div>
 
               <Link
                 href="/super-admin/records"
-                className="flex items-center gap-1 text-xs font-medium text-[#176B55] hover:underline dark:text-[#49A887]"
+                className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
-                View all
-                <ArrowRight size={14} />
+                View all <ArrowRight size={14} />
               </Link>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-border bg-background/70">
-                    <th className="whitespace-nowrap px-5 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                      Record
-                    </th>
-                    <th className="whitespace-nowrap px-5 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                      Patient
-                    </th>
-                    <th className="whitespace-nowrap px-5 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                      Type
-                    </th>
-                    <th className="whitespace-nowrap px-5 py-3 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
+            <div className="divide-y divide-border">
+              {recentRecords.length > 0 ? (
+                recentRecords.map((record) => (
+                  <div
+                    key={record.id}
+                    className="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-background/60"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-primary">
+                        <FileText size={16} />
+                      </div>
 
-                <tbody className="divide-y divide-border">
-                  {records.map((record) => (
-                    <tr
-                      key={record.id}
-                      className="transition hover:bg-background/70"
-                    >
-                      <td className="whitespace-nowrap px-5 py-4">
-                        <p className="text-xs font-medium">{record.id}</p>
-                        <p className="mt-1 text-[10px] text-muted">
-                          {record.date}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold">
+                          {record.patient.name}
                         </p>
-                      </td>
 
-                      <td className="whitespace-nowrap px-5 py-4">
-                        <p className="text-xs font-medium">{record.patient}</p>
-                        <p className="mt-1 text-[10px] text-muted">
-                          {record.hospital}
+                        <p className="mt-1 truncate text-[11px] text-muted">
+                          {record.description} · {record.hospital.name}
                         </p>
-                      </td>
 
-                      <td className="whitespace-nowrap px-5 py-4 text-xs text-muted">
-                        {record.type}
-                      </td>
+                        <p className="mt-1 text-[10px] text-subtle">
+                          {record.registrationNumber} ·{" "}
+                          {formatDate(record.recordDate)}
+                        </p>
+                      </div>
+                    </div>
 
-                      <td className="whitespace-nowrap px-5 py-4">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${
-                            record.status === "Completed"
-                              ? "bg-[#E8F1EB] text-[#176B55] dark:bg-[#1C382D] dark:text-[#75CBA7]"
-                              : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
-                          }`}
-                        >
-                          {record.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="border-t border-border px-5 py-3">
-              <Link
-                href="/super-admin/records"
-                className="flex items-center justify-center gap-1 text-xs font-medium text-[#176B55] hover:underline dark:text-[#49A887]"
-              >
-                Explore all records
-                <ArrowRight size={13} />
-              </Link>
+                    <StatusBadge status={record.status} />
+                  </div>
+                ))
+              ) : (
+                <div className="px-5 py-12 text-center">
+                  <FileText className="mx-auto mb-3 text-muted" size={24} />
+                  <p className="text-xs font-medium">No records yet</p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    Records will appear here as hospitals add them.
+                  </p>
+                </div>
+              )}
             </div>
           </section>
 
@@ -359,70 +279,79 @@ export default function SuperAdminPage() {
               <div>
                 <h2 className="text-sm font-semibold">Hospitals</h2>
                 <p className="mt-1 text-xs text-muted">
-                  Registered healthcare facilities
+                  Your registered healthcare facilities
                 </p>
               </div>
 
               <Link
                 href="/super-admin/hospitals"
-                className="flex items-center gap-1 text-xs font-medium text-[#176B55] hover:underline dark:text-[#49A887]"
+                className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
-                View all
-                <ArrowRight size={14} />
+                View all <ArrowRight size={14} />
               </Link>
             </div>
 
             <div className="divide-y divide-border">
-              {hospitals.map((hospital) => (
-                <div
-                  key={hospital.name}
-                  className="flex items-center justify-between gap-3 px-5 py-4 transition hover:bg-background/70"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F1EB] text-xs font-semibold text-[#176B55] dark:bg-[#1C382D] dark:text-[#49A887]">
-                      {hospital.initials}
-                    </div>
+              {hospitals.length > 0 ? (
+                hospitals.map((hospital) => {
+                  const initials = hospital.name
+                    .split(" ")
+                    .slice(0, 2)
+                    .map((word) => word[0])
+                    .join("")
+                    .toUpperCase();
 
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-medium">
-                        {hospital.name}
-                      </p>
-                      <p className="mt-1 flex items-center gap-1 text-[10px] text-muted">
-                        <Hospital size={11} />
-                        {hospital.location}
-                      </p>
-                      <p className="mt-1 text-[10px] text-muted">
-                        {hospital.admins} admins · {hospital.patients} patients
-                      </p>
-                    </div>
-                  </div>
+                  const location = [hospital.city, hospital.state]
+                    .filter(Boolean)
+                    .join(", ");
 
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium ${
-                      hospital.status === "Active"
-                        ? "bg-[#E8F1EB] text-[#176B55] dark:bg-[#1C382D] dark:text-[#75CBA7]"
-                        : "bg-background text-muted"
-                    }`}
-                  >
-                    {hospital.status}
-                  </span>
+                  return (
+                    <Link
+                      key={hospital.id}
+                      href={`/super-admin/hospitals/${hospital.id}`}
+                      className="flex items-center justify-between gap-3 px-5 py-4 transition hover:bg-background/60"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-xs font-semibold text-primary">
+                          {initials}
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold">
+                            {hospital.name}
+                          </p>
+
+                          <p className="mt-1 truncate text-[10px] text-muted">
+                            {location || "Location not provided"}
+                          </p>
+
+                          <p className="mt-1 text-[10px] text-muted">
+                            {hospital._count.admins} admins ·{" "}
+                            {formatNumber(hospital._count.patients)} patients
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 flex-col items-end gap-2">
+                        <StatusBadge status={hospital.status} />
+                      </div>
+                    </Link>
+                  );
+                })
+              ) : (
+                <div className="px-5 py-12 text-center">
+                  <Building2 className="mx-auto mb-3 text-muted" size={24} />
+                  <p className="text-xs font-medium">No hospitals yet</p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    Add your first hospital to get started.
+                  </p>
                 </div>
-              ))}
-            </div>
-
-            <div className="border-t border-border px-5 py-3">
-              <Link
-                href="/super-admin/hospitals"
-                className="flex items-center justify-center gap-1 text-xs font-medium text-[#176B55] hover:underline dark:text-[#49A887]"
-              >
-                Manage hospitals
-                <ArrowRight size={13} />
-              </Link>
+              )}
             </div>
           </section>
         </div>
 
-        {/* Management section */}
+        {/* Platform management */}
         <section className="mt-8">
           <div className="mb-4">
             <h2 className="text-sm font-semibold">Platform management</h2>
@@ -439,10 +368,10 @@ export default function SuperAdminPage() {
                 <Link
                   key={item.title}
                   href={item.href}
-                  className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 transition hover:border-[#176B55]/40 hover:shadow-sm dark:hover:border-[#49A887]/40"
+                  className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 transition hover:border-primary/40 hover:shadow-sm"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E8F1EB] text-[#176B55] transition group-hover:bg-[#176B55] group-hover:text-white dark:bg-[#1C382D] dark:text-[#49A887] dark:group-hover:bg-[#287C61]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
                       <Icon size={17} />
                     </div>
 
@@ -458,7 +387,7 @@ export default function SuperAdminPage() {
 
                   <ArrowRight
                     size={14}
-                    className="shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-[#176B55] dark:group-hover:text-[#49A887]"
+                    className="shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-primary"
                   />
                 </Link>
               );

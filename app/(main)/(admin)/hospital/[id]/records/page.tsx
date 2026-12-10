@@ -34,11 +34,17 @@ type PatientRecord = {
 };
 
 const hospitalData: Record<string, { name: string; location: string }> = {
-  "1": { name: "Apollo Hospital", location: "Pune, Maharashtra" },
-  "2": { name: "City Care Medical", location: "Mumbai, Maharashtra" },
-  "3": { name: "Sunrise Multispeciality", location: "Bangalore, Karnataka" },
-  "4": { name: "Green Valley Hospital", location: "Hyderabad, Telangana" },
-  "5": { name: "Lifeline Healthcare", location: "Delhi, India" },
+  "HSP-001": { name: "Apollo Hospital", location: "Pune, Maharashtra" },
+  "HSP-002": { name: "City Care Medical", location: "Mumbai, Maharashtra" },
+  "HSP-003": {
+    name: "Sunrise Multispeciality",
+    location: "Bangalore, Karnataka",
+  },
+  "HSP-004": {
+    name: "Green Valley Hospital",
+    location: "Hyderabad, Telangana",
+  },
+  "HSP-005": { name: "Lifeline Healthcare", location: "Delhi, India" },
 };
 
 const initialRecords: PatientRecord[] = [
@@ -210,15 +216,18 @@ function HospitalRecordsContent() {
 
   if (!hospital) {
     return (
-      <main className="min-h-screen bg-background p-6 text-foreground">
-        <button
-          onClick={() => router.push("/dashboard")}
-          className="flex items-center gap-2 text-sm text-muted hover:text-foreground"
-        >
-          <ArrowLeft size={16} />
-          All hospitals
-        </button>
-        <p className="mt-10 font-semibold">Hospital not found.</p>
+      <main className="min-h-screen bg-background px-6 py-8 text-foreground">
+        <div className="mx-auto max-w-[1280px]">
+          <button
+            onClick={() => router.push("/super-admin/hospitals")}
+            className="inline-flex items-center gap-2 text-sm font-medium text-muted transition hover:text-foreground"
+          >
+            <ArrowLeft size={16} />
+            All hospitals
+          </button>
+
+          <p className="mt-10 font-semibold">Hospital not found.</p>
+        </div>
       </main>
     );
   }
@@ -246,6 +255,7 @@ function HospitalRecordsContent() {
 
     setRecords((current) => [newRecord, ...current]);
     setSelectedMonth("all");
+
     setForm({
       registrationNumber: "",
       patientNumber: "",
@@ -259,18 +269,28 @@ function HospitalRecordsContent() {
       referralPercentage: "",
       date: new Date().toISOString().split("T")[0],
     });
+
     setShowAddModal(false);
   }
 
   const inputClass =
-    "w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition placeholder:text-muted/60 focus:border-[#39875C] focus:ring-4 focus:ring-[#39875C]/10";
+    "w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-muted/60 focus:border-[#176B55] focus:ring-4 focus:ring-[#176B55]/10";
+
+  const primaryButtonClass =
+    "inline-flex items-center justify-center gap-2 rounded-xl bg-[#176B55] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#125642]";
+
+  const successBadge =
+    "rounded-full bg-[#E8F1EB] px-2.5 py-1 text-[10px] font-semibold text-[#176B55] dark:bg-[#287C61]/15 dark:text-[#75C5A5]";
+
+  const warningBadge =
+    "rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400";
 
   return (
     <main className="min-h-screen bg-background px-4 pb-12 pt-8 text-foreground sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1280px]">
         <button
           onClick={() => router.push(`/hospital/${params.id}`)}
-          className="mb-7 flex items-center gap-2 text-sm font-medium text-muted transition hover:text-foreground"
+          className="mb-7 inline-flex items-center gap-2 text-sm font-medium text-muted transition hover:text-foreground"
         >
           <ArrowLeft size={17} />
           {hospital.name}
@@ -278,7 +298,7 @@ function HospitalRecordsContent() {
 
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#39875C]">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#176B55] dark:text-[#75C5A5]">
               <FileText size={15} />
               Hospital management
             </div>
@@ -295,7 +315,7 @@ function HospitalRecordsContent() {
 
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex items-center justify-center gap-2 rounded-xl bg-[#26734D] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1D603F]"
+            className={primaryButtonClass}
           >
             <Plus size={18} />
             Add new record
@@ -303,29 +323,23 @@ function HospitalRecordsContent() {
         </div>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-border bg-surface p-5">
-            <p className="text-sm text-muted">Total records</p>
-            <p className="mt-3 text-3xl font-semibold tabular-nums">
-              {filteredRecords.length}
-            </p>
-            <p className="mt-1 text-xs text-muted">In selected period</p>
-          </div>
+          <StatCard
+            label="Total records"
+            value={filteredRecords.length.toString()}
+            description="In selected period"
+          />
 
-          <div className="rounded-2xl border border-border bg-surface p-5">
-            <p className="text-sm text-muted">Total invoice amount</p>
-            <p className="mt-3 text-3xl font-semibold tabular-nums">
-              {formatCurrency(totalAmount)}
-            </p>
-            <p className="mt-1 text-xs text-muted">In selected period</p>
-          </div>
+          <StatCard
+            label="Total invoice amount"
+            value={formatCurrency(totalAmount)}
+            description="In selected period"
+          />
 
-          <div className="rounded-2xl border border-border bg-surface p-5">
-            <p className="text-sm text-muted">Payments settled</p>
-            <p className="mt-3 text-3xl font-semibold tabular-nums">
-              {settledCount} / {filteredRecords.length}
-            </p>
-            <p className="mt-1 text-xs text-muted">Settled records</p>
-          </div>
+          <StatCard
+            label="Payments settled"
+            value={`${settledCount} / ${filteredRecords.length}`}
+            description="Settled records"
+          />
         </section>
 
         <section className="mt-10">
@@ -343,10 +357,11 @@ function HospitalRecordsContent() {
                   size={16}
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
                 />
+
                 <select
                   value={selectedMonth}
                   onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="min-w-44 appearance-none rounded-xl border border-border bg-surface py-2.5 pl-9 pr-9 text-sm outline-none transition focus:border-[#39875C]"
+                  className="min-w-44 appearance-none rounded-xl border border-border bg-surface py-2.5 pl-9 pr-9 text-sm text-foreground outline-none transition focus:border-[#176B55]"
                 >
                   <option value="all">All months</option>
                   {months.map((month) => (
@@ -355,6 +370,7 @@ function HospitalRecordsContent() {
                     </option>
                   ))}
                 </select>
+
                 <ChevronDown
                   size={15}
                   className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
@@ -363,7 +379,7 @@ function HospitalRecordsContent() {
 
               <button
                 onClick={() => alert("Export functionality coming soon.")}
-                className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold transition hover:bg-background"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold transition hover:bg-background"
               >
                 <Download size={16} />
                 Export
@@ -380,10 +396,10 @@ function HospitalRecordsContent() {
                   onClick={() =>
                     router.push(`/hospital/${params.id}/records/${record.id}`)
                   }
-                  className="group flex w-full flex-col gap-4 rounded-2xl border border-border bg-surface p-5 text-left transition hover:border-[#39875C]/40 hover:bg-background/40 hover:shadow-lg hover:shadow-[#1C3026]/[0.04] sm:flex-row sm:items-center sm:justify-between"
+                  className="group flex w-full flex-col gap-4 rounded-2xl border border-border bg-surface p-5 text-left transition hover:border-[#176B55]/40 hover:bg-background/40 hover:shadow-lg hover:shadow-[#102F2A]/[0.05] sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#39875C]/10 text-[#39875C]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F1EB] text-[#176B55] dark:bg-[#287C61]/15 dark:text-[#75C5A5]">
                       <Receipt size={19} />
                     </div>
 
@@ -391,9 +407,11 @@ function HospitalRecordsContent() {
                       <p className="truncate text-sm font-semibold">
                         {record.registrationNumber}
                       </p>
+
                       <p className="mt-1 text-xs text-muted">
                         {record.patientNumber} · {record.invoiceNumber}
                       </p>
+
                       <p className="mt-1 text-xs text-muted">
                         {formatDate(record.date)}
                       </p>
@@ -406,11 +424,9 @@ function HospitalRecordsContent() {
                     </span>
 
                     <span
-                      className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                        record.invoiceUploaded
-                          ? "bg-[#39875C]/10 text-[#39875C]"
-                          : "bg-amber-500/10 text-amber-600"
-                      }`}
+                      className={
+                        record.invoiceUploaded ? successBadge : warningBadge
+                      }
                     >
                       {record.invoiceUploaded
                         ? "Invoice uploaded"
@@ -418,18 +434,16 @@ function HospitalRecordsContent() {
                     </span>
 
                     <span
-                      className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                        record.paymentSettled
-                          ? "bg-[#39875C]/10 text-[#39875C]"
-                          : "bg-amber-500/10 text-amber-600"
-                      }`}
+                      className={
+                        record.paymentSettled ? successBadge : warningBadge
+                      }
                     >
                       {record.paymentSettled ? "Settled" : "Pending"}
                     </span>
 
                     <ArrowRight
                       size={18}
-                      className="shrink-0 text-muted transition-transform group-hover:translate-x-1 group-hover:text-[#39875C]"
+                      className="shrink-0 text-muted transition-transform group-hover:translate-x-1 group-hover:text-[#176B55] dark:group-hover:text-[#75C5A5]"
                     />
                   </div>
                 </button>
@@ -449,12 +463,12 @@ function HospitalRecordsContent() {
 
       {showAddModal && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-[#07130F]/60 p-4 backdrop-blur-sm"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setShowAddModal(false);
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-2xl sm:p-7">
             <div className="mb-6 flex items-start justify-between">
               <div>
                 <h2 className="text-xl font-semibold">Add patient record</h2>
@@ -475,6 +489,7 @@ function HospitalRecordsContent() {
             <form onSubmit={addRecord} className="space-y-6">
               <div>
                 <h3 className="mb-3 text-sm font-semibold">Patient details</h3>
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Patient number">
                     <input
@@ -533,6 +548,7 @@ function HospitalRecordsContent() {
                 <h3 className="mb-3 text-sm font-semibold">
                   Registration details
                 </h3>
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Registration number">
                     <input
@@ -577,6 +593,7 @@ function HospitalRecordsContent() {
 
               <div className="border-t border-border pt-5">
                 <h3 className="mb-3 text-sm font-semibold">Invoice details</h3>
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Invoice number">
                     <input
@@ -634,7 +651,7 @@ function HospitalRecordsContent() {
                             invoiceUploaded: e.target.checked,
                           })
                         }
-                        className="h-4 w-4 accent-[#26734D]"
+                        className="h-4 w-4 accent-[#176B55]"
                       />
                       Invoice document uploaded
                     </label>
@@ -653,7 +670,7 @@ function HospitalRecordsContent() {
 
                 <button
                   type="submit"
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#26734D] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1D603F]"
+                  className={`${primaryButtonClass} flex-1`}
                 >
                   <Plus size={16} />
                   Create record
@@ -664,6 +681,24 @@ function HospitalRecordsContent() {
         </div>
       )}
     </main>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  description,
+}: {
+  label: string;
+  value: string;
+  description: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm shadow-[#102F2A]/[0.03]">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-3 text-3xl font-semibold tabular-nums">{value}</p>
+      <p className="mt-1 text-xs text-muted">{description}</p>
+    </div>
   );
 }
 

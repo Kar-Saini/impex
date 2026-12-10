@@ -2,23 +2,95 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ========================================
+   GLOBAL THEME TOKENS
+======================================== */
+
 :root {
   color-scheme: light;
-  --background: #f8faf7;
-  --foreground: #172a22;
-  --surface: #ffffff;
-  --border: #dce7de;
-  --muted: #66756d;
+
+  /* Base */
+  --background: #eef3ed;
+  --foreground: #20352b;
+  --surface: #f8faf6;
+  --surface-secondary: #e7eee7;
+
+  /* Borders */
+  --border: #d5e1d5;
+  --border-strong: #bdcfc0;
+
+  /* Text */
+  --muted: #718077;
+  --subtle: #91a097;
+
+  /* Brand */
+  --primary: #176b55;
+  --primary-hover: #125541;
+  --primary-foreground: #ffffff;
+  --accent: #49a887;
+  --accent-soft: #e1f0e7;
+
+  /* Inputs */
+  --input: #f8faf6;
+  --input-border: #d5e1d5;
+  --input-focus: #49a887;
+
+  /* Status */
+  --success: #168052;
+  --success-soft: #e5f4eb;
+  --warning: #a66a13;
+  --warning-soft: #fbf1dc;
+  --danger: #c34242;
+  --danger-soft: #fbeaea;
+
+  /* Effects */
+  --shadow: 16 47 42 / 0.06;
 }
 
 .dark {
   color-scheme: dark;
+
+  /* Base */
   --background: #0b1713;
   --foreground: #edf5ef;
   --surface: #14231d;
+  --surface-secondary: #1b3027;
+
+  /* Borders */
   --border: #294237;
+  --border-strong: #3a5949;
+
+  /* Text */
   --muted: #a2b3aa;
+  --subtle: #7f9588;
+
+  /* Brand */
+  --primary: #287c61;
+  --primary-hover: #349273;
+  --primary-foreground: #ffffff;
+  --accent: #49a887;
+  --accent-soft: #1d3b30;
+
+  /* Inputs */
+  --input: #102019;
+  --input-border: #294237;
+  --input-focus: #49a887;
+
+  /* Status */
+  --success: #55c58a;
+  --success-soft: #193b2b;
+  --warning: #e5b65e;
+  --warning-soft: #40331c;
+  --danger: #f07878;
+  --danger-soft: #402323;
+
+  /* Effects */
+  --shadow: 0 0 0;
 }
+
+/* ========================================
+   GLOBAL ELEMENTS
+======================================== */
 
 html,
 body {
@@ -27,12 +99,55 @@ body {
   color: var(--foreground);
 }
 
+body {
+  font-family: var(--font-manrope), sans-serif;
+}
+
+* {
+  border-color: var(--border);
+}
+
+::selection {
+  background: var(--accent);
+  color: white;
+}
+
+/* ========================================
+   TAILWIND THEME MAPPING
+======================================== */
+
 @theme inline {
   --font-sans: var(--font-manrope);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
   --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
   --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-input: var(--input);
+  --color-input-border: var(--input-border);
+  --color-input-focus: var(--input-focus);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
 }
