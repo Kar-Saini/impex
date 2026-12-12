@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Search,
   Activity,
   ShieldCheck,
   Users,
@@ -14,179 +13,40 @@ import {
   Settings,
   Eye,
   X,
-  CalendarDays,
   Clock3,
   ChevronDown,
   Filter,
   UserRound,
 } from "lucide-react";
+import { getAuditLogs } from "@/app/actions/super-admin/log/getAuditLogs";
 
-type LogCategory =
-  | "Authentication"
-  | "Hospital"
-  | "Administrator"
-  | "Patient"
-  | "Medical record"
-  | "System";
+type AuditData = Awaited<ReturnType<typeof getAuditLogs>>;
+type AuditLog = AuditData["logs"][number];
+type Hospital = AuditData["hospitals"][number];
 
-type LogStatus = "Success" | "Warning" | "Failed";
+const categories = [
+  "AUTHENTICATION",
+  "HOSPITAL",
+  "ADMINISTRATOR",
+  "PATIENT",
+  "MEDICAL_RECORD",
+  "DOCUMENT",
+  "INVOICE",
+  "PAYMENT",
+  "SYSTEM",
+] as const;
 
-type ActivityLog = {
-  id: string;
-  action: string;
-  description: string;
-  category: LogCategory;
-  actor: string;
-  actorRole: string;
-  hospital: string;
-  hospitalId: string;
-  timestamp: string;
-  status: LogStatus;
-  ipAddress: string;
-};
+const statuses = ["SUCCESS", "WARNING", "FAILED"] as const;
 
-const initialLogs: ActivityLog[] = [
-  {
-    id: "LOG-9001",
-    action: "Hospital created",
-    description: "A new hospital was added to the IMPEX platform.",
-    category: "Hospital",
-    actor: "Super Admin",
-    actorRole: "SUPER_ADMIN",
-    hospital: "Apollo Hospital",
-    hospitalId: "HSP-001",
-    timestamp: "2026-12-07T09:42:00",
-    status: "Success",
-    ipAddress: "192.0.2.10",
-  },
-  {
-    id: "LOG-9002",
-    action: "Administrator added",
-    description: "A hospital administrator account was created.",
-    category: "Administrator",
-    actor: "Super Admin",
-    actorRole: "SUPER_ADMIN",
-    hospital: "City Care Medical",
-    hospitalId: "HSP-002",
-    timestamp: "2026-12-07T09:18:00",
-    status: "Success",
-    ipAddress: "192.0.2.11",
-  },
-  {
-    id: "LOG-9003",
-    action: "User login",
-    description: "A hospital administrator signed in successfully.",
-    category: "Authentication",
-    actor: "Hospital Admin",
-    actorRole: "HOSPITAL_ADMIN",
-    hospital: "Apollo Hospital",
-    hospitalId: "HSP-001",
-    timestamp: "2026-12-07T08:55:00",
-    status: "Success",
-    ipAddress: "192.0.2.12",
-  },
-  {
-    id: "LOG-9004",
-    action: "Patient registered",
-    description: "A new patient profile was registered.",
-    category: "Patient",
-    actor: "Hospital Admin",
-    actorRole: "HOSPITAL_ADMIN",
-    hospital: "Sunrise Multispeciality",
-    hospitalId: "HSP-003",
-    timestamp: "2026-12-06T16:30:00",
-    status: "Success",
-    ipAddress: "192.0.2.13",
-  },
-  {
-    id: "LOG-9005",
-    action: "Medical record uploaded",
-    description: "A medical record was uploaded to a patient profile.",
-    category: "Medical record",
-    actor: "Hospital Admin",
-    actorRole: "HOSPITAL_ADMIN",
-    hospital: "Green Valley Hospital",
-    hospitalId: "HSP-004",
-    timestamp: "2026-12-06T15:12:00",
-    status: "Success",
-    ipAddress: "192.0.2.14",
-  },
-  {
-    id: "LOG-9006",
-    action: "Failed login attempt",
-    description: "An authentication attempt was unsuccessful.",
-    category: "Authentication",
-    actor: "Unknown user",
-    actorRole: "UNKNOWN",
-    hospital: "City Care Medical",
-    hospitalId: "HSP-002",
-    timestamp: "2026-12-06T13:45:00",
-    status: "Failed",
-    ipAddress: "192.0.2.15",
-  },
-  {
-    id: "LOG-9007",
-    action: "Hospital status changed",
-    description: "Hospital status was changed to inactive.",
-    category: "Hospital",
-    actor: "Super Admin",
-    actorRole: "SUPER_ADMIN",
-    hospital: "Lifeline Healthcare",
-    hospitalId: "HSP-005",
-    timestamp: "2026-12-06T11:20:00",
-    status: "Warning",
-    ipAddress: "192.0.2.16",
-  },
-  {
-    id: "LOG-9008",
-    action: "Administrator deactivated",
-    description: "An administrator account was deactivated.",
-    category: "Administrator",
-    actor: "Super Admin",
-    actorRole: "SUPER_ADMIN",
-    hospital: "Apollo Hospital",
-    hospitalId: "HSP-001",
-    timestamp: "2026-12-05T17:05:00",
-    status: "Success",
-    ipAddress: "192.0.2.17",
-  },
-  {
-    id: "LOG-9009",
-    action: "Record accessed",
-    description: "A medical record was viewed by an authorized user.",
-    category: "Medical record",
-    actor: "Hospital Admin",
-    actorRole: "HOSPITAL_ADMIN",
-    hospital: "City Care Medical",
-    hospitalId: "HSP-002",
-    timestamp: "2026-12-05T14:22:00",
-    status: "Success",
-    ipAddress: "192.0.2.18",
-  },
-  {
-    id: "LOG-9010",
-    action: "System configuration updated",
-    description: "A platform configuration setting was modified.",
-    category: "System",
-    actor: "Super Admin",
-    actorRole: "SUPER_ADMIN",
-    hospital: "Platform",
-    hospitalId: "PLATFORM",
-    timestamp: "2026-12-05T10:10:00",
-    status: "Success",
-    ipAddress: "192.0.2.19",
-  },
-];
+function formatLabel(value: string) {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
 
-const hospitals = [
-  "Apollo Hospital",
-  "City Care Medical",
-  "Sunrise Multispeciality",
-  "Green Valley Hospital",
-  "Lifeline Healthcare",
-];
-
-function formatDateTime(value: string) {
+function formatDateTime(value: Date | string) {
   return new Date(value).toLocaleString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -196,68 +56,99 @@ function formatDateTime(value: string) {
   });
 }
 
-function getCategoryIcon(category: LogCategory) {
+function getCategoryIcon(category: string) {
   switch (category) {
-    case "Authentication":
+    case "AUTHENTICATION":
       return LogIn;
-    case "Hospital":
+    case "HOSPITAL":
       return Building2;
-    case "Administrator":
+    case "ADMINISTRATOR":
       return Users;
-    case "Patient":
+    case "PATIENT":
       return UserRound;
-    case "Medical record":
+    case "MEDICAL_RECORD":
+    case "DOCUMENT":
       return FileText;
     default:
       return Settings;
   }
 }
 
-function getStatusClasses(status: LogStatus) {
+function getStatusClasses(status: string) {
   switch (status) {
-    case "Success":
+    case "SUCCESS":
       return "bg-[#E8F1EB] text-[#176B55] dark:bg-[#203B30] dark:text-[#70C5A2]";
-    case "Warning":
+    case "WARNING":
       return "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300";
-    case "Failed":
+    case "FAILED":
       return "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300";
+    default:
+      return "bg-background text-muted";
   }
 }
 
 export default function LogsPage() {
   const router = useRouter();
 
-  const [logs] = useState<ActivityLog[]>(initialLogs);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [hospitals, setHospitals] = useState<Hospital[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("All categories");
-  const [hospitalFilter, setHospitalFilter] = useState("All hospitals");
-  const [statusFilter, setStatusFilter] = useState("All statuses");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [hospitalFilter, setHospitalFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
   const [dateFilter, setDateFilter] = useState("");
-  const [selectedLog, setSelectedLog] = useState<ActivityLog | null>(null);
+  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+
+  useEffect(() => {
+    async function loadLogs() {
+      try {
+        const result = await getAuditLogs();
+        setLogs(result.logs);
+        setHospitals(result.hospitals);
+      } catch {
+        setError("Unable to load activity logs. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadLogs();
+  }, []);
 
   const filteredLogs = useMemo(() => {
+    const query = search.toLowerCase().trim();
+
     return logs.filter((log) => {
-      const query = search.toLowerCase().trim();
+      const actorName = log.actorName || log.actor?.name || "Unknown user";
+      const hospitalName = log.hospital?.name || "Platform";
 
       const matchesSearch =
         !query ||
         log.id.toLowerCase().includes(query) ||
         log.action.toLowerCase().includes(query) ||
-        log.description.toLowerCase().includes(query) ||
-        log.actor.toLowerCase().includes(query) ||
-        log.hospital.toLowerCase().includes(query);
+        (log.description || "").toLowerCase().includes(query) ||
+        actorName.toLowerCase().includes(query) ||
+        (log.actor?.email || "").toLowerCase().includes(query) ||
+        hospitalName.toLowerCase().includes(query);
 
       const matchesCategory =
-        categoryFilter === "All categories" || log.category === categoryFilter;
+        categoryFilter === "ALL" || log.category === categoryFilter;
 
       const matchesHospital =
-        hospitalFilter === "All hospitals" || log.hospital === hospitalFilter;
+        hospitalFilter === "ALL" ||
+        (hospitalFilter === "PLATFORM"
+          ? !log.hospitalId
+          : log.hospitalId === hospitalFilter);
 
       const matchesStatus =
-        statusFilter === "All statuses" || log.status === statusFilter;
+        statusFilter === "ALL" || log.status === statusFilter;
 
       const matchesDate =
-        !dateFilter || log.timestamp.slice(0, 10) === dateFilter;
+        !dateFilter ||
+        new Date(log.createdAt).toLocaleDateString("en-CA") === dateFilter;
 
       return (
         matchesSearch &&
@@ -269,34 +160,31 @@ export default function LogsPage() {
     });
   }, [logs, search, categoryFilter, hospitalFilter, statusFilter, dateFilter]);
 
-  const successCount = logs.filter((log) => log.status === "Success").length;
-
-  const failedCount = logs.filter((log) => log.status === "Failed").length;
-
-  const warningCount = logs.filter((log) => log.status === "Warning").length;
+  const successCount = logs.filter((log) => log.status === "SUCCESS").length;
+  const failedCount = logs.filter((log) => log.status === "FAILED").length;
+  const warningCount = logs.filter((log) => log.status === "WARNING").length;
 
   const clearFilters = () => {
     setSearch("");
-    setCategoryFilter("All categories");
-    setHospitalFilter("All hospitals");
-    setStatusFilter("All statuses");
+    setCategoryFilter("ALL");
+    setHospitalFilter("ALL");
+    setStatusFilter("ALL");
     setDateFilter("");
   };
 
   const hasFilters =
     search ||
-    categoryFilter !== "All categories" ||
-    hospitalFilter !== "All hospitals" ||
-    statusFilter !== "All statuses" ||
+    categoryFilter !== "ALL" ||
+    hospitalFilter !== "ALL" ||
+    statusFilter !== "ALL" ||
     dateFilter;
 
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 lg:px-10">
-        {/* Header */}
         <div className="mb-8">
           <button
-            onClick={() => router.push("/super-admin")}
+            onClick={() => router.push("/superadmin")}
             className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-muted transition hover:text-[#176B55] dark:hover:text-[#49A887]"
           >
             <ArrowLeft size={16} />
@@ -326,7 +214,6 @@ export default function LogsPage() {
           </div>
         </div>
 
-        {/* Statistics */}
         <section className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             {
@@ -373,7 +260,6 @@ export default function LogsPage() {
                       {stat.description}
                     </p>
                   </div>
-
                   <div className="rounded-xl bg-[#E8F1EB] p-3 text-[#176B55] dark:bg-[#203B30] dark:text-[#49A887]">
                     <Icon size={20} />
                   </div>
@@ -383,7 +269,6 @@ export default function LogsPage() {
           })}
         </section>
 
-        {/* Activity table */}
         <section className="overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="border-b border-border p-5 sm:p-6">
             <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
@@ -393,92 +278,99 @@ export default function LogsPage() {
                   Review events recorded across the platform.
                 </p>
               </div>
-
               <span className="text-xs font-medium text-muted">
                 Showing {filteredLogs.length} of {logs.length} events
               </span>
             </div>
 
-            <div className="flex flex-col gap-3 lg:flex-row">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4 ">
-                <div className="relative">
-                  <select
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="h-11 w-full appearance-none rounded-xl border border-border bg-background px-3 pr-9 text-sm outline-none focus:border-[#176B55] dark:focus:border-[#49A887]"
-                  >
-                    <option>All categories</option>
-                    <option>Authentication</option>
-                    <option>Hospital</option>
-                    <option>Administrator</option>
-                    <option>Patient</option>
-                    <option>Medical record</option>
-                    <option>System</option>
-                  </select>
-                  <ChevronDown
-                    size={15}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
-                  />
-                </div>
-
-                <div className="relative">
-                  <select
-                    value={hospitalFilter}
-                    onChange={(e) => setHospitalFilter(e.target.value)}
-                    className="h-11 w-full appearance-none rounded-xl border border-border bg-background px-3 pr-9 text-sm outline-none focus:border-[#176B55] dark:focus:border-[#49A887]"
-                  >
-                    <option>All hospitals</option>
-                    {hospitals.map((hospital) => (
-                      <option key={hospital}>{hospital}</option>
-                    ))}
-                    <option>Platform</option>
-                  </select>
-                  <ChevronDown
-                    size={15}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
-                  />
-                </div>
-
-                <div className="relative">
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="h-11 w-full appearance-none rounded-xl border border-border bg-background px-3 pr-9 text-sm outline-none focus:border-[#176B55] dark:focus:border-[#49A887]"
-                  >
-                    <option>All statuses</option>
-                    <option>Success</option>
-                    <option>Warning</option>
-                    <option>Failed</option>
-                  </select>
-                  <ChevronDown
-                    size={15}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
-                  />
-                </div>
-
-                <input
-                  type="date"
-                  value={dateFilter}
-                  onChange={(e) => setDateFilter(e.target.value)}
-                  aria-label="Filter by date"
-                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-[#176B55] dark:focus:border-[#49A887]"
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="relative">
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="h-11 w-full appearance-none rounded-xl border border-border bg-background px-3 pr-9 text-sm outline-none focus:border-[#176B55] dark:focus:border-[#49A887]"
+                >
+                  <option value="ALL">All categories</option>
+                  {categories.map((category) => (
+                    <option key={category} value={category}>
+                      {formatLabel(category)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={15}
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
                 />
               </div>
+
+              <div className="relative">
+                <select
+                  value={hospitalFilter}
+                  onChange={(e) => setHospitalFilter(e.target.value)}
+                  className="h-11 w-full appearance-none rounded-xl border border-border bg-background px-3 pr-9 text-sm outline-none focus:border-[#176B55] dark:focus:border-[#49A887]"
+                >
+                  <option value="ALL">All hospitals</option>
+                  <option value="PLATFORM">Platform</option>
+                  {hospitals.map((hospital) => (
+                    <option key={hospital.id} value={hospital.id}>
+                      {hospital.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={15}
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
+                />
+              </div>
+
+              <div className="relative">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="h-11 w-full appearance-none rounded-xl border border-border bg-background px-3 pr-9 text-sm outline-none focus:border-[#176B55] dark:focus:border-[#49A887]"
+                >
+                  <option value="ALL">All statuses</option>
+                  {statuses.map((status) => (
+                    <option key={status} value={status}>
+                      {formatLabel(status)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={15}
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
+                />
+              </div>
+
+              <input
+                type="date"
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+                aria-label="Filter by date"
+                className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-[#176B55] dark:focus:border-[#49A887]"
+              />
             </div>
 
-            {hasFilters && (
-              <div className="mt-3 flex justify-end">
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search event, actor, hospital or ID..."
+                className="h-11 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none focus:border-[#176B55] dark:focus:border-[#49A887]"
+              />
+
+              {hasFilters && (
                 <button
                   onClick={clearFilters}
-                  className="text-xs font-semibold text-[#176B55] hover:underline dark:text-[#49A887]"
+                  className="shrink-0 text-xs font-semibold text-[#176B55] hover:underline dark:text-[#49A887]"
                 >
-                  Clear all filters
+                  Clear filters
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
-          {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[950px] text-left">
               <thead>
@@ -503,84 +395,105 @@ export default function LogsPage() {
               </thead>
 
               <tbody className="divide-y divide-border">
-                {filteredLogs.map((log) => {
-                  const Icon = getCategoryIcon(log.category);
-
-                  return (
-                    <tr
-                      key={log.id}
-                      className="transition hover:bg-background/60"
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="px-5 py-16 text-center text-sm text-muted"
                     >
-                      <td className="px-5 py-4">
-                        <div className="flex items-start gap-3">
-                          <div className="mt-0.5 rounded-lg bg-[#E8F1EB] p-2 text-[#176B55] dark:bg-[#203B30] dark:text-[#49A887]">
-                            <Icon size={16} />
+                      Loading activity logs...
+                    </td>
+                  </tr>
+                ) : error ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="px-5 py-16 text-center text-sm text-red-600"
+                    >
+                      {error}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredLogs.map((log) => {
+                    const Icon = getCategoryIcon(log.category);
+                    const actorName =
+                      log.actorName || log.actor?.name || "Unknown user";
+                    const hospitalName = log.hospital?.name || "Platform";
+
+                    return (
+                      <tr
+                        key={log.id}
+                        className="transition hover:bg-background/60"
+                      >
+                        <td className="px-5 py-4">
+                          <div className="flex items-start gap-3">
+                            <div className="mt-0.5 rounded-lg bg-[#E8F1EB] p-2 text-[#176B55] dark:bg-[#203B30] dark:text-[#49A887]">
+                              <Icon size={16} />
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold">
+                                {log.action}
+                              </p>
+                              <p className="mt-1 font-mono text-[11px] text-muted">
+                                {log.id}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="text-sm font-semibold">
-                              {log.action}
-                            </p>
-                            <p className="mt-1 font-mono text-[11px] text-muted">
-                              {log.id}
-                            </p>
+                        </td>
+
+                        <td className="px-5 py-4 text-xs font-medium text-muted">
+                          {formatLabel(log.category)}
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <p className="text-sm font-medium">{actorName}</p>
+                          <p className="mt-1 text-[11px] text-muted">
+                            {log.actorRole
+                              ? formatLabel(log.actorRole)
+                              : "Unknown role"}
+                          </p>
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <p className="text-sm font-medium">{hospitalName}</p>
+                          <p className="mt-1 text-[11px] text-muted">
+                            {log.hospital?.code || "Platform event"}
+                          </p>
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-2 text-sm text-muted">
+                            <Clock3 size={14} />
+                            {formatDateTime(log.createdAt)}
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="px-5 py-4">
-                        <span className="text-xs font-medium text-muted">
-                          {log.category}
-                        </span>
-                      </td>
+                        <td className="px-5 py-4">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusClasses(log.status)}`}
+                          >
+                            {formatLabel(log.status)}
+                          </span>
+                        </td>
 
-                      <td className="px-5 py-4">
-                        <p className="text-sm font-medium">{log.actor}</p>
-                        <p className="mt-1 text-[11px] text-muted">
-                          {log.actorRole}
-                        </p>
-                      </td>
+                        <td className="px-5 py-4 text-right">
+                          <button
+                            onClick={() => setSelectedLog(log)}
+                            aria-label={`View event ${log.id}`}
+                            className="rounded-lg p-2 text-muted transition hover:bg-[#E8F1EB] hover:text-[#176B55] dark:hover:bg-[#203B30] dark:hover:text-[#49A887]"
+                          >
+                            <Eye size={17} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
 
-                      <td className="px-5 py-4">
-                        <p className="text-sm font-medium">{log.hospital}</p>
-                        <p className="mt-1 text-[11px] text-muted">
-                          {log.hospitalId}
-                        </p>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2 text-sm text-muted">
-                          <Clock3 size={14} />
-                          {formatDateTime(log.timestamp)}
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusClasses(log.status)}`}
-                        >
-                          {log.status}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          onClick={() => setSelectedLog(log)}
-                          aria-label={`View ${log.id}`}
-                          className="rounded-lg p-2 text-muted transition hover:bg-[#E8F1EB] hover:text-[#176B55] dark:hover:bg-[#203B30] dark:hover:text-[#49A887]"
-                        >
-                          <Eye size={17} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-
-                {filteredLogs.length === 0 && (
+                {!loading && !error && filteredLogs.length === 0 && (
                   <tr>
                     <td colSpan={7} className="px-5 py-16 text-center">
-                      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-background text-muted">
-                        <Activity size={22} />
-                      </div>
+                      <Activity size={22} className="mx-auto mb-3 text-muted" />
                       <p className="text-sm font-semibold">No activity found</p>
                       <p className="mt-1 text-xs text-muted">
                         Try adjusting your search or filters.
@@ -610,15 +523,12 @@ export default function LogsPage() {
         <div className="mt-6 flex items-start gap-2 rounded-xl border border-border bg-surface p-4 text-xs leading-relaxed text-muted">
           <ShieldCheck size={15} className="mt-0.5 shrink-0" />
           <p>
-            Demonstration data only. Production audit logs should be
-            server-generated, append-only, access-controlled and retained
-            according to your audit and compliance requirements. Avoid recording
-            passwords, tokens or unnecessary patient information.
+            Audit logs should be server-generated and append-only. Avoid
+            recording passwords, tokens or unnecessary patient information.
           </p>
         </div>
       </div>
 
-      {/* Log details modal */}
       {selectedLog && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[3px]"
@@ -641,7 +551,6 @@ export default function LogsPage() {
                   Event details
                 </h2>
               </div>
-
               <button
                 onClick={() => setSelectedLog(null)}
                 className="rounded-lg p-2 text-muted transition hover:bg-background"
@@ -651,7 +560,7 @@ export default function LogsPage() {
               </button>
             </div>
 
-            <div className="p-5">
+            <div className="max-h-[75vh] overflow-y-auto p-5">
               <div className="mb-5 flex items-start gap-3">
                 <div className="rounded-xl bg-[#E8F1EB] p-3 text-[#176B55] dark:bg-[#203B30] dark:text-[#49A887]">
                   {(() => {
@@ -659,14 +568,15 @@ export default function LogsPage() {
                     return <Icon size={21} />;
                   })()}
                 </div>
-
                 <div>
                   <h3 className="text-base font-bold">{selectedLog.action}</h3>
-                  <p className="mt-1 text-xs text-muted">{selectedLog.id}</p>
+                  <p className="mt-1 break-all text-xs text-muted">
+                    {selectedLog.id}
+                  </p>
                   <span
                     className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${getStatusClasses(selectedLog.status)}`}
                   >
-                    {selectedLog.status}
+                    {formatLabel(selectedLog.status)}
                   </span>
                 </div>
               </div>
@@ -674,52 +584,52 @@ export default function LogsPage() {
               <div className="mb-4 rounded-xl border border-border bg-background p-4">
                 <p className="text-xs font-medium text-muted">Description</p>
                 <p className="mt-1.5 text-sm leading-relaxed">
-                  {selectedLog.description}
+                  {selectedLog.description || "No description provided."}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
-                  {
-                    label: "Category",
-                    value: selectedLog.category,
-                  },
-                  {
-                    label: "Actor",
-                    value: selectedLog.actor,
-                  },
-                  {
-                    label: "Role",
-                    value: selectedLog.actorRole,
-                  },
-                  {
-                    label: "Hospital",
-                    value: selectedLog.hospital,
-                  },
-                  {
-                    label: "Hospital ID",
-                    value: selectedLog.hospitalId,
-                  },
-                  {
-                    label: "IP address",
-                    value: selectedLog.ipAddress,
-                  },
-                  {
-                    label: "Timestamp",
-                    value: formatDateTime(selectedLog.timestamp),
-                  },
-                ].map((item) => (
+                  ["Category", formatLabel(selectedLog.category)],
+                  [
+                    "Actor",
+                    selectedLog.actorName ||
+                      selectedLog.actor?.name ||
+                      "Unknown user",
+                  ],
+                  [
+                    "Role",
+                    selectedLog.actorRole
+                      ? formatLabel(selectedLog.actorRole)
+                      : "Unknown",
+                  ],
+                  ["Hospital", selectedLog.hospital?.name || "Platform"],
+                  ["Hospital ID", selectedLog.hospitalId || "—"],
+                  ["IP address", selectedLog.ipAddress || "Not recorded"],
+                  ["Entity type", selectedLog.entityType || "—"],
+                  ["Entity ID", selectedLog.entityId || "—"],
+                  ["Timestamp", formatDateTime(selectedLog.createdAt)],
+                ].map(([label, value]) => (
                   <div
-                    key={item.label}
+                    key={label}
                     className="rounded-xl border border-border bg-background p-3.5"
                   >
-                    <p className="text-xs text-muted">{item.label}</p>
+                    <p className="text-xs text-muted">{label}</p>
                     <p className="mt-1 break-words text-sm font-semibold">
-                      {item.value}
+                      {value}
                     </p>
                   </div>
                 ))}
               </div>
+
+              {selectedLog.userAgent && (
+                <div className="mt-3 rounded-xl border border-border bg-background p-3.5">
+                  <p className="text-xs text-muted">User agent</p>
+                  <p className="mt-1 break-words text-xs">
+                    {selectedLog.userAgent}
+                  </p>
+                </div>
+              )}
 
               <div className="mt-5 flex justify-end">
                 <button

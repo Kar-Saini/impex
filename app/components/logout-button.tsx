@@ -25,7 +25,7 @@ export default function LogoutButton() {
         return;
       }
 
-      router.replace("/login");
+      router.replace("/");
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -13,13 +13,16 @@ import {
   X,
   ChevronRight,
   Activity,
-  Hospital,
 } from "lucide-react";
 
-type HospitalStatus = "Active" | "Inactive";
+import { createHospital } from "@/app/actions/super-admin/hospital/addHospital";
+import { getHospitals } from "@/app/actions/super-admin/hospital/getHospitals";
+
+type HospitalStatus = "Active" | "Inactive" | "Suspended";
 
 type HospitalData = {
   id: string;
+  code: string;
   name: string;
   location: string;
   admins: number;
@@ -29,71 +32,33 @@ type HospitalData = {
   createdAt: string;
 };
 
-const initialHospitals: HospitalData[] = [
-  {
-    id: "HSP-001",
-    name: "Apollo Hospital",
-    location: "Pune, Maharashtra",
-    admins: 3,
-    records: 1240,
-    patients: 480,
-    status: "Active",
-    createdAt: "2026-09-12",
-  },
-  {
-    id: "HSP-002",
-    name: "City Care Medical",
-    location: "Mumbai, Maharashtra",
-    admins: 2,
-    records: 860,
-    patients: 320,
-    status: "Active",
-    createdAt: "2026-09-18",
-  },
-  {
-    id: "HSP-003",
-    name: "Sunrise Multispeciality",
-    location: "Bangalore, Karnataka",
-    admins: 2,
-    records: 720,
-    patients: 280,
-    status: "Active",
-    createdAt: "2026-10-02",
-  },
-  {
-    id: "HSP-004",
-    name: "Green Valley Hospital",
-    location: "Hyderabad, Telangana",
-    admins: 1,
-    records: 540,
-    patients: 190,
-    status: "Active",
-    createdAt: "2026-10-15",
-  },
-  {
-    id: "HSP-005",
-    name: "Lifeline Healthcare",
-    location: "Delhi, India",
-    admins: 1,
-    records: 310,
-    patients: 120,
-    status: "Inactive",
-    createdAt: "2026-10-22",
-  },
-];
-
 function formatDate(value: string) {
-  return new Date(value + "T00:00:00").toLocaleDateString("en-IN", {
+  return new Date(value).toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
 }
 
+function formatStatus(status: string): HospitalStatus {
+  switch (status) {
+    case "ACTIVE":
+      return "Active";
+    case "INACTIVE":
+      return "Inactive";
+    case "SUSPENDED":
+      return "Suspended";
+    default:
+      return "Inactive";
+  }
+}
+
 export default function HospitalsPage() {
   const router = useRouter();
 
-  const [hospitals, setHospitals] = useState<HospitalData[]>(initialHospitals);
+  const [hospitals, setHospitals] = useState<HospitalData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All hospitals");
@@ -101,10 +66,49 @@ export default function HospitalsPage() {
 
   const [formData, setFormData] = useState({
     name: "",
-    location: "",
+    address: "",
+    city: "",
+    state: "",
+    postalCode: "",
   });
 
   const [formError, setFormError] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+
+  // Fetch hospitals from the database.
+  async function loadHospitals() {
+    setIsLoading(true);
+    setLoadError("");
+
+    try {
+      const data = await getHospitals();
+
+      const formattedHospitals: HospitalData[] = data.map((hospital) => ({
+        id: hospital.id,
+        code: hospital.code,
+        name: hospital.name,
+        location: [hospital.city, hospital.state].filter(Boolean).join(", "),
+        admins: hospital.admins,
+        patients: hospital.patients,
+        records: hospital.records,
+        status: formatStatus(hospital.status),
+        createdAt: new Date(hospital.createdAt).toISOString(),
+      }));
+
+      setHospitals(formattedHospitals);
+    } catch (error) {
+      console.error("Failed to load hospitals:", error);
+      setLoadError("Unable to load hospitals. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    (() => {
+      loadHospitals();
+    })();
+  }, []);
 
   const filteredHospitals = useMemo(() => {
     const query = search.toLowerCase().trim();
@@ -114,7 +118,7 @@ export default function HospitalsPage() {
         !query ||
         hospital.name.toLowerCase().includes(query) ||
         hospital.location.toLowerCase().includes(query) ||
-        hospital.id.toLowerCase().includes(query);
+        hospital.code.toLowerCase().includes(query);
 
       const matchesStatus =
         statusFilter === "All hospitals" || hospital.status === statusFilter;
@@ -142,42 +146,42 @@ export default function HospitalsPage() {
     (hospital) => hospital.status === "Active",
   ).length;
 
-  const handleCreateHospital = (e: React.FormEvent<HTMLFormElement>) => {
+  async function handleCreateHospital(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (isCreating) return;
+
     setFormError("");
+    setIsCreating(true);
 
-    const name = formData.name.trim();
-    const location = formData.location.trim();
+    try {
+      const result = await createHospital(formData);
 
-    if (!name || !location) {
-      setFormError("Please complete all fields.");
-      return;
+      if (!result.success || !result.hospital) {
+        setFormError(result.error || "Unable to create hospital.");
+        return;
+      }
+
+      setFormData({
+        name: "",
+        address: "",
+        city: "",
+        state: "",
+        postalCode: "",
+      });
+
+      setShowCreateModal(false);
+
+      // Reload from database so counts and status stay authoritative.
+      await loadHospitals();
+      router.refresh();
+    } catch (error) {
+      console.error("Create hospital failed:", error);
+      setFormError("Something went wrong. Please try again.");
+    } finally {
+      setIsCreating(false);
     }
-
-    const duplicate = hospitals.some(
-      (hospital) => hospital.name.toLowerCase() === name.toLowerCase(),
-    );
-
-    if (duplicate) {
-      setFormError("A hospital with this name already exists.");
-      return;
-    }
-
-    const newHospital: HospitalData = {
-      id: `HSP-${String(hospitals.length + 1).padStart(3, "0")}`,
-      name,
-      location,
-      admins: 0,
-      records: 0,
-      patients: 0,
-      status: "Active",
-      createdAt: new Date().toISOString().slice(0, 10),
-    };
-
-    setHospitals((current) => [newHospital, ...current]);
-    setFormData({ name: "", location: "" });
-    setShowCreateModal(false);
-  };
+  }
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -186,7 +190,7 @@ export default function HospitalsPage() {
         <div className="mb-8">
           <button
             onClick={() => router.push("/super-admin")}
-            className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-muted transition hover:text-[#176B55] dark:hover:text-[#49A887]"
+            className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-muted transition hover:text-primary"
           >
             <ArrowLeft size={16} />
             Back to dashboard
@@ -194,7 +198,7 @@ export default function HospitalsPage() {
 
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#176B55] dark:text-[#49A887]">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">
                 Platform management
               </p>
 
@@ -212,7 +216,7 @@ export default function HospitalsPage() {
                 setFormError("");
                 setShowCreateModal(true);
               }}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#176B55] px-5 text-sm font-semibold text-white transition hover:bg-[#125642] dark:bg-[#287C61] dark:hover:bg-[#329271]"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
             >
               <Plus size={17} />
               Add hospital
@@ -260,15 +264,17 @@ export default function HospitalsPage() {
                     <p className="text-sm font-medium text-muted">
                       {stat.label}
                     </p>
+
                     <p className="mt-3 text-3xl font-bold tracking-tight">
-                      {stat.value}
+                      {isLoading ? "—" : stat.value}
                     </p>
+
                     <p className="mt-1 text-xs text-muted">
                       {stat.description}
                     </p>
                   </div>
 
-                  <div className="rounded-xl bg-[#E8F1EB] p-3 text-[#176B55] dark:bg-[#203B30] dark:text-[#49A887]">
+                  <div className="rounded-xl bg-accent-soft p-3 text-primary">
                     <Icon size={20} />
                   </div>
                 </div>
@@ -287,10 +293,12 @@ export default function HospitalsPage() {
               </p>
             </div>
 
-            <div className="text-xs font-medium text-muted">
-              {activeHospitals} active · {hospitals.length - activeHospitals}{" "}
-              inactive
-            </div>
+            {!isLoading && (
+              <div className="text-xs font-medium text-muted">
+                {activeHospitals} active · {hospitals.length - activeHospitals}{" "}
+                inactive
+              </div>
+            )}
           </div>
 
           {/* Search and filters */}
@@ -300,48 +308,73 @@ export default function HospitalsPage() {
                 size={17}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
               />
+
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search hospital name, location or ID..."
-                className="h-11 w-full rounded-xl border border-border bg-surface pl-10 pr-4 text-sm outline-none transition placeholder:text-muted focus:border-[#176B55] focus:ring-2 focus:ring-[#176B55]/10 dark:focus:border-[#49A887]"
+                placeholder="Search hospital name, location or code..."
+                className="h-11 w-full rounded-xl border border-input-border bg-input pl-10 pr-4 text-sm outline-none transition placeholder:text-muted focus:border-input-focus focus:ring-2 focus:ring-input-focus/10"
               />
             </div>
 
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-11 rounded-xl border border-border bg-surface px-4 text-sm outline-none focus:border-[#176B55] dark:focus:border-[#49A887] sm:w-48"
+              className="h-11 rounded-xl border border-input-border bg-input px-4 text-sm outline-none focus:border-input-focus sm:w-48"
             >
               <option>All hospitals</option>
               <option>Active</option>
               <option>Inactive</option>
+              <option>Suspended</option>
             </select>
           </div>
 
-          {/* Cards */}
-          {filteredHospitals.length > 0 ? (
+          {/* Loading */}
+          {isLoading && (
+            <div className="rounded-2xl border border-border bg-surface px-5 py-16 text-center">
+              <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
+              <p className="text-sm font-medium">Loading hospitals...</p>
+            </div>
+          )}
+
+          {/* Error */}
+          {!isLoading && loadError && (
+            <div className="rounded-2xl border border-danger/20 bg-danger-soft px-5 py-10 text-center">
+              <p className="text-sm font-semibold text-danger">{loadError}</p>
+
+              <button
+                onClick={loadHospitals}
+                className="mt-3 text-xs font-semibold text-primary hover:underline"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {/* Hospital cards */}
+          {!isLoading && !loadError && filteredHospitals.length > 0 && (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {filteredHospitals.map((hospital) => (
                 <button
                   key={hospital.id}
                   onClick={() =>
-                    router.push(`/super-admin/hospitals/${hospital.id}`)
+                    router.push(`/superadmin/hospitals/${hospital.id}`)
                   }
-                  className="group rounded-2xl border border-border bg-surface p-5 text-left transition hover:border-[#A8C8B5] hover:shadow-md dark:hover:border-[#426B58]"
+                  className="group rounded-2xl border border-border bg-surface p-5 text-left transition hover:border-border-strong hover:shadow-md"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E8F1EB] text-[#176B55] dark:bg-[#203B30] dark:text-[#49A887]">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-primary">
                         <Building2 size={22} />
                       </div>
 
                       <div className="min-w-0">
-                        <h3 className="truncate text-base font-bold transition group-hover:text-[#176B55] dark:group-hover:text-[#49A887]">
+                        <h3 className="truncate text-base font-bold transition group-hover:text-primary">
                           {hospital.name}
                         </h3>
+
                         <p className="mt-1 font-mono text-xs text-muted">
-                          {hospital.id}
+                          {hospital.code}
                         </p>
                       </div>
                     </div>
@@ -349,8 +382,10 @@ export default function HospitalsPage() {
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
                         hospital.status === "Active"
-                          ? "bg-[#E8F1EB] text-[#176B55] dark:bg-[#203B30] dark:text-[#70C5A2]"
-                          : "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                          ? "bg-success-soft text-success"
+                          : hospital.status === "Suspended"
+                            ? "bg-danger-soft text-danger"
+                            : "bg-background text-muted"
                       }`}
                     >
                       {hospital.status}
@@ -359,7 +394,7 @@ export default function HospitalsPage() {
 
                   <div className="mt-5 flex items-center gap-2 text-sm text-muted">
                     <MapPin size={15} />
-                    {hospital.location}
+                    {hospital.location || "Location not provided"}
                   </div>
 
                   <div className="my-5 grid grid-cols-3 divide-x divide-border rounded-xl bg-background py-3">
@@ -388,7 +423,7 @@ export default function HospitalsPage() {
                       Added {formatDate(hospital.createdAt)}
                     </p>
 
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#176B55] transition group-hover:gap-2 dark:text-[#49A887]">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary transition group-hover:gap-2">
                       View details
                       <ChevronRight size={15} />
                     </span>
@@ -396,38 +431,49 @@ export default function HospitalsPage() {
                 </button>
               ))}
             </div>
-          ) : (
+          )}
+
+          {/* Empty state */}
+          {!isLoading && !loadError && filteredHospitals.length === 0 && (
             <div className="rounded-2xl border border-border bg-surface px-5 py-16 text-center">
               <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-background text-muted">
                 <Building2 size={22} />
               </div>
 
-              <p className="text-sm font-semibold">No hospitals found</p>
-              <p className="mt-1 text-xs text-muted">
-                Try adjusting your search or filters.
+              <p className="text-sm font-semibold">
+                {hospitals.length === 0
+                  ? "No hospitals registered yet"
+                  : "No hospitals found"}
               </p>
 
-              <button
-                onClick={() => {
-                  setSearch("");
-                  setStatusFilter("All hospitals");
-                }}
-                className="mt-3 text-xs font-semibold text-[#176B55] hover:underline dark:text-[#49A887]"
-              >
-                Clear filters
-              </button>
+              <p className="mt-1 text-xs text-muted">
+                {hospitals.length === 0
+                  ? "Add your first hospital to get started."
+                  : "Try adjusting your search or filters."}
+              </p>
+
+              {hospitals.length === 0 ? (
+                <button
+                  onClick={() => setShowCreateModal(true)}
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground"
+                >
+                  <Plus size={15} />
+                  Add hospital
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setStatusFilter("All hospitals");
+                  }}
+                  className="mt-3 text-xs font-semibold text-primary hover:underline"
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
           )}
         </section>
-
-        <div className="mt-6 flex items-start gap-2 rounded-xl border border-border bg-surface p-4 text-xs leading-relaxed text-muted">
-          <Hospital size={15} className="mt-0.5 shrink-0" />
-          <p>
-            Demonstration data only. Hospital creation and management must
-            eventually use authenticated server actions and persistent database
-            records. Hospital access must be enforced server-side.
-          </p>
-        </div>
       </div>
 
       {/* Create hospital modal */}
@@ -435,7 +481,7 @@ export default function HospitalsPage() {
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[3px]"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
+            if (e.target === e.currentTarget && !isCreating) {
               setShowCreateModal(false);
               setFormError("");
             }
@@ -449,26 +495,30 @@ export default function HospitalsPage() {
           >
             <div className="flex items-start justify-between border-b border-border p-5">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#176B55] dark:text-[#49A887]">
+                <p className="text-xs font-bold uppercase tracking-wider text-primary">
                   Platform management
                 </p>
+
                 <h2
                   id="create-hospital-title"
                   className="mt-1 text-lg font-bold"
                 >
                   Add a hospital
                 </h2>
+
                 <p className="mt-1 text-xs text-muted">
                   Register a new healthcare facility.
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={() => {
                   setShowCreateModal(false);
                   setFormError("");
                 }}
-                className="rounded-lg p-2 text-muted transition hover:bg-background"
+                disabled={isCreating}
+                className="rounded-lg p-2 text-muted transition hover:bg-background disabled:opacity-50"
                 aria-label="Close modal"
               >
                 <X size={19} />
@@ -484,6 +534,7 @@ export default function HospitalsPage() {
                   >
                     Hospital name
                   </label>
+
                   <input
                     id="hospital-name"
                     autoFocus
@@ -495,34 +546,116 @@ export default function HospitalsPage() {
                       }))
                     }
                     placeholder="e.g. Apollo Hospital"
-                    className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none transition placeholder:text-muted focus:border-[#176B55] focus:ring-2 focus:ring-[#176B55]/10 dark:focus:border-[#49A887]"
+                    required
+                    disabled={isCreating}
+                    className="h-11 w-full rounded-xl border border-input-border bg-input px-3 text-sm outline-none transition placeholder:text-muted focus:border-input-focus focus:ring-2 focus:ring-input-focus/10 disabled:opacity-60"
                   />
                 </div>
 
                 <div>
                   <label
-                    htmlFor="hospital-location"
+                    htmlFor="hospital-address"
                     className="mb-1.5 block text-xs font-semibold"
                   >
-                    Location
+                    Full address
                   </label>
+
                   <input
-                    id="hospital-location"
-                    value={formData.location}
+                    id="hospital-address"
+                    value={formData.address}
                     onChange={(e) =>
                       setFormData((current) => ({
                         ...current,
-                        location: e.target.value,
+                        address: e.target.value,
                       }))
                     }
-                    placeholder="e.g. Pune, Maharashtra"
-                    className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none transition placeholder:text-muted focus:border-[#176B55] focus:ring-2 focus:ring-[#176B55]/10 dark:focus:border-[#49A887]"
+                    placeholder="Street, building, area"
+                    required
+                    disabled={isCreating}
+                    className="h-11 w-full rounded-xl border border-input-border bg-input px-3 text-sm outline-none transition placeholder:text-muted focus:border-input-focus focus:ring-2 focus:ring-input-focus/10 disabled:opacity-60"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="hospital-city"
+                      className="mb-1.5 block text-xs font-semibold"
+                    >
+                      City
+                    </label>
+
+                    <input
+                      id="hospital-city"
+                      value={formData.city}
+                      onChange={(e) =>
+                        setFormData((current) => ({
+                          ...current,
+                          city: e.target.value,
+                        }))
+                      }
+                      placeholder="Pune"
+                      required
+                      disabled={isCreating}
+                      className="h-11 w-full rounded-xl border border-input-border bg-input px-3 text-sm outline-none transition placeholder:text-muted focus:border-input-focus focus:ring-2 focus:ring-input-focus/10 disabled:opacity-60"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="hospital-state"
+                      className="mb-1.5 block text-xs font-semibold"
+                    >
+                      State
+                    </label>
+
+                    <input
+                      id="hospital-state"
+                      value={formData.state}
+                      onChange={(e) =>
+                        setFormData((current) => ({
+                          ...current,
+                          state: e.target.value,
+                        }))
+                      }
+                      placeholder="Maharashtra"
+                      required
+                      disabled={isCreating}
+                      className="h-11 w-full rounded-xl border border-input-border bg-input px-3 text-sm outline-none transition placeholder:text-muted focus:border-input-focus focus:ring-2 focus:ring-input-focus/10 disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="hospital-postal-code"
+                    className="mb-1.5 block text-xs font-semibold"
+                  >
+                    Postal code{" "}
+                    <span className="font-normal text-muted">(Optional)</span>
+                  </label>
+
+                  <input
+                    id="hospital-postal-code"
+                    value={formData.postalCode}
+                    onChange={(e) =>
+                      setFormData((current) => ({
+                        ...current,
+                        postalCode: e.target.value,
+                      }))
+                    }
+                    placeholder="411001"
+                    disabled={isCreating}
+                    className="h-11 w-full rounded-xl border border-input-border bg-input px-3 text-sm outline-none transition placeholder:text-muted focus:border-input-focus focus:ring-2 focus:ring-input-focus/10 disabled:opacity-60"
                   />
                 </div>
               </div>
 
               {formError && (
-                <p className="mt-3 text-xs font-medium text-red-600 dark:text-red-400">
+                <p
+                  role="alert"
+                  className="mt-3 rounded-lg border border-danger/20 bg-danger-soft px-3 py-2.5 text-xs font-medium text-danger"
+                >
                   {formError}
                 </p>
               )}
@@ -534,16 +667,18 @@ export default function HospitalsPage() {
                     setShowCreateModal(false);
                     setFormError("");
                   }}
-                  className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold transition hover:bg-background"
+                  disabled={isCreating}
+                  className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold transition hover:bg-background disabled:opacity-50"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#176B55] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#125642] dark:bg-[#287C61] dark:hover:bg-[#329271]"
+                  disabled={isCreating}
+                  className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Create hospital
+                  {isCreating ? "Creating..." : "Create hospital"}
                 </button>
               </div>
             </form>

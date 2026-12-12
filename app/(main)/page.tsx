@@ -7,6 +7,9 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 const stats = [
   { label: "Hospitals", value: "12", icon: Hospital },
@@ -15,7 +18,20 @@ const stats = [
 
 const activityBars = [35, 55, 42, 75, 58, 90, 65, 78, 50, 85, 68, 100];
 
-export default function Home() {
+export default async function Home() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (session?.user) {
+    if (session.user.role === "SUPER_ADMIN") {
+      redirect("/super-admin");
+    }
+
+    if (session.user.role === "HOSPITAL_ADMIN") {
+      redirect("/hospital");
+    }
+  }
   return (
     <main className="min-h-[calc(100dvh-84px)] overflow-x-hidden bg-background text-foreground transition-colors duration-300 lg:h-[calc(100dvh-84px)] lg:min-h-0 lg:overflow-hidden">
       <section className="relative flex h-full items-center overflow-hidden">
