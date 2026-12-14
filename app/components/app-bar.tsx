@@ -45,7 +45,7 @@ export default async function AppBar() {
     <header className="relative z-50 px-5 pt-4 sm:px-8 sm:pt-5">
       <nav
         aria-label="Main navigation"
-        className="mx-auto flex h-14 max-w-7xl items-center justify-between rounded-xl border border-border bg-surface/90 px-4 backdrop-blur-md sm:px-6"
+        className="mx-auto flex h-16 max-w-7xl items-center justify-between rounded-xl border border-border bg-surface/90 px-4 backdrop-blur-md sm:px-6"
       >
         <Link
           href="/"

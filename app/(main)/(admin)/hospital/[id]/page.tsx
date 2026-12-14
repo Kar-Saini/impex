@@ -115,7 +115,7 @@ export default function HospitalPage() {
             <Building2 size={28} className="mx-auto mb-3 text-muted" />
             <h2 className="text-lg font-bold">Hospital not found</h2>
             <p className="mt-1 text-sm text-muted">
-              The hospital you're looking for doesn't exist.
+              {"The hospital you're looking for doesn't exist."}
             </p>
           </div>
         </div>
